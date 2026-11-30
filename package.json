@@ -1,0 +1,63 @@
+{
+  "name": "retailflow-api",
+  "version": "1.0.0",
+  "description": "RetailFlow API - proyek referensi STLC terintegrasi (white-box, black-box, API automation, CI/CD, performance)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "jest --coverage",
+    "test:coverage": "jest --coverage",
+    "test:api": "newman run postman/collection.json -e postman/environment.json -d postman/testdata.csv -r cli,htmlextra --reporter-htmlextra-export reports/newman-report.html",
+    "test:api:auto": "start-server-and-test start http-get://localhost:3000/health test:api",
+    "perf": "k6 run performance/load-test.js",
+    "build:collection": "node scripts/generate-postman-collection.js",
+    "package:docs": "node scripts/build-deliverables.js",
+    "package:all": "npm test && npm run test:api:auto && node scripts/build-deliverables.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^12.2.0",
+    "exceljs": "^4.4.0",
+    "html-to-docx": "^2.0.0",
+    "jest": "^29.7.0",
+    "marked": "^18.4.0",
+    "newman": "^6.2.1",
+    "newman-reporter-htmlextra": "^1.23.1",
+    "pdfjs-dist": "^6.5.438",
+    "pngjs": "^7.0.0",
+    "pptxgenjs": "^4.0.1",
+    "puppeteer-core": "^25.19.0",
+    "start-server-and-test": "^2.0.9",
+    "wait-on": "^8.0.1"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/**/*.test.js"
+    ],
+    "collectCoverageFrom": [
+      "src/services/businessLogic.js"
+    ],
+    "coverageDirectory": "coverage",
+    "coverageReporters": [
+      "text",
+      "html",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 70,
+        "branches": 70,
+        "functions": 70,
+        "lines": 70
+      }
+    }
+  }
+}

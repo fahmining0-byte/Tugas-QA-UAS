@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RetailFlow - Antarmuka UAT</title>
+  <link rel="icon" href="data:," />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+    pre { white-space: pre-wrap; word-break: break-word; }
+    fieldset { min-width: 0; }
+    fieldset:disabled button, fieldset:disabled select, fieldset:disabled input, fieldset:disabled textarea {
+      opacity: .5; cursor: not-allowed;
+    }
+    fieldset:disabled input, fieldset:disabled select { background-color: #f1f5f9; }
+    fieldset:disabled label, fieldset:disabled dl, fieldset:disabled li { opacity: .75; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <header class="bg-slate-900 text-white">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
+      <div>
+        <h1 class="text-xl font-semibold tracking-tight">RetailFlow</h1>
+        <p class="text-xs text-slate-300">Antarmuka uji penerimaan pengguna (UAT dan SUS)</p>
+      </div>
+      <div id="authBar" class="flex items-center gap-3 text-sm"></div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl space-y-6 px-4 py-6">
+    <!-- Panduan UAT -->
+    <details class="rounded-xl border border-slate-200 bg-white shadow-sm" id="uatGuide">
+      <summary class="flex items-center justify-between px-5 py-3 font-medium">
+        <span>Panduan UAT: 10 skenario <span id="uatProgress" class="ml-2 rounded-full bg-indigo-100 px-2 py-0.5 text-xs text-indigo-700">0/10</span></span>
+        <span class="text-xs text-slate-500">klik untuk buka/tutup</span>
+      </summary>
+      <ul id="uatList" class="grid gap-x-6 gap-y-2 border-t border-slate-100 px-5 py-4 text-sm md:grid-cols-2"></ul>
+    </details>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <!-- Kolom kiri: akun -->
+      <section class="space-y-6 lg:col-span-1">
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" id="authCard">
+          <div class="mb-4 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-medium" role="tablist">
+            <button id="tabLogin" class="flex-1 rounded-md px-3 py-1.5" role="tab">Login</button>
+            <button id="tabRegister" class="flex-1 rounded-md px-3 py-1.5" role="tab">Register</button>
+          </div>
+
+          <form id="loginForm" class="space-y-3" novalidate>
+            <p class="text-xs text-slate-500">Skenario U-03</p>
+            <label class="block text-sm">Email
+              <input name="email" type="text" autocomplete="username" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <label class="block text-sm">Password
+              <input name="password" type="password" autocomplete="current-password" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <button class="w-full rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Login</button>
+          </form>
+
+          <form id="registerForm" class="hidden space-y-3" novalidate>
+            <p class="text-xs text-slate-500">Skenario U-01 dan U-02. Setelah mendaftar, login untuk membuka katalog dan order.</p>
+            <label class="block text-sm">Nama
+              <input name="name" type="text" autocomplete="name" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <label class="block text-sm">Email
+              <input name="email" type="text" autocomplete="email" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <label class="block text-sm">Password <span class="text-xs text-slate-500">(min. 8 karakter, memuat angka)</span>
+              <input name="password" type="password" autocomplete="new-password" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <button class="w-full rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Daftar</button>
+          </form>
+        </div>
+
+        <!-- Sesi aktif (tampil menggantikan form login saat sudah login) -->
+        <div id="sessionCard" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+          <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Sesi aktif</p>
+          <p class="mt-1 text-sm text-slate-700">Anda sudah login sebagai <b id="sessionEmail" class="break-all"></b>. Katalog dan order sudah terbuka.</p>
+          <button data-logout class="mt-3 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-800 hover:bg-emerald-100">Logout</button>
+        </div>
+
+        <!-- Log API -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Log respons API</h2>
+            <button id="clearLog" class="text-xs text-slate-500 hover:text-slate-800">Bersihkan</button>
+          </div>
+          <p class="mb-2 text-xs text-slate-500">Kode status dan isi respons tiap aksi, untuk bukti UAT. Token dipotong otomatis.</p>
+          <ul id="log" class="space-y-1 text-xs"></ul>
+        </div>
+      </section>
+
+      <!-- Kolom tengah dan kanan -->
+      <section class="space-y-6 lg:col-span-2">
+        <!-- Katalog -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div id="catalogLock" class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Terkunci: login atau daftar dulu untuk memuat ulang, menambah, mengubah, atau menghapus produk. Daftar produk tetap bisa dilihat.
+          </div>
+          <fieldset id="catalogSet" class="m-0 border-0 p-0" disabled>
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-semibold">Katalog produk</h2>
+              <p class="text-xs text-slate-500">Daftar dapat dilihat tanpa login (U-05). Semua tombol dan isian terkunci sampai login (U-04, U-09, U-10).</p>
+            </div>
+            <button id="reloadProducts" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">Muat ulang</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <th class="py-2 pr-3">ID</th><th class="py-2 pr-3">Nama</th><th class="py-2 pr-3 text-right">Harga</th><th class="py-2 pr-3 text-right">Stok</th><th class="py-2 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="productRows"></tbody>
+            </table>
+          </div>
+
+          <form id="productForm" class="mt-4 grid items-end gap-3 border-t border-slate-100 pt-4 sm:grid-cols-5" novalidate>
+            <label class="block text-sm sm:col-span-2">Nama produk
+              <input name="name" type="text" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <label class="block text-sm">Harga (Rp)
+              <input name="price" type="number" step="any" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <label class="block text-sm">Stok
+              <input name="stock" type="number" step="any" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <button class="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Tambah produk</button>
+          </form>
+          </fieldset>
+        </div>
+
+        <!-- Order -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 class="text-lg font-semibold">Buat order</h2>
+          <p class="mb-3 text-xs text-slate-500">Perhitungan di bawah hanya pratinjau. Angka resmi dihitung server saat order dibuat (U-06, U-07).</p>
+
+          <div id="orderLock" class="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            Terkunci: login atau daftar dulu untuk membuat dan membatalkan order.
+          </div>
+          <fieldset id="orderSet" class="m-0 border-0 p-0" disabled>
+          <div class="grid gap-6 md:grid-cols-2">
+            <form id="orderForm" class="space-y-3" novalidate>
+              <div id="lines" class="space-y-2"></div>
+              <button type="button" id="addLine" class="text-sm font-medium text-indigo-600 hover:text-indigo-800">+ Tambah baris produk</button>
+              <label class="block text-sm">Diskon (%)
+                <input id="discount" type="number" step="any" placeholder="0" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </label>
+              <button class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700">Buat order</button>
+            </form>
+
+            <div class="rounded-lg bg-slate-50 p-4 text-sm" aria-live="polite">
+              <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Pratinjau perhitungan</h3>
+              <dl class="space-y-1">
+                <div class="flex justify-between"><dt>Subtotal</dt><dd id="pvSubtotal">Rp0</dd></div>
+                <div class="flex justify-between"><dt>Diskon</dt><dd id="pvDiscount">-Rp0</dd></div>
+                <div class="flex justify-between"><dt>Ongkir</dt><dd id="pvShipping">Rp0</dd></div>
+                <div class="flex justify-between border-t border-slate-200 pt-2 text-base font-semibold"><dt>Total</dt><dd id="pvTotal">Rp0</dd></div>
+              </dl>
+              <p id="pvNote" class="mt-2 text-xs text-slate-500"></p>
+            </div>
+          </div>
+
+          <h3 class="mt-6 mb-2 text-sm font-semibold">Order yang dibuat di browser ini</h3>
+          <ul id="orderList" class="space-y-3"></ul>
+          </fieldset>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Dialog edit produk -->
+  <dialog id="editDialog" class="w-full max-w-sm rounded-xl p-0 shadow-xl backdrop:bg-slate-900/40">
+    <form id="editForm" method="dialog" class="space-y-3 p-5" novalidate>
+      <h3 class="text-base font-semibold">Ubah produk <span id="editId" class="text-slate-500"></span></h3>
+      <label class="block text-sm">Harga (Rp)
+        <input name="price" type="number" step="any" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </label>
+      <label class="block text-sm">Stok
+        <input name="stock" type="number" step="any" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </label>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="editCancel" class="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Batal</button>
+        <button class="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white hover:bg-indigo-700">Simpan</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2"></div>
+
+  <script>
+    'use strict';
+
+    // ---------- util ----------
+    var FREE_SHIPPING_THRESHOLD = 500000;
+    var SHIPPING_FEE = 15000;
+
+    function $(sel, root) { return (root || document).querySelector(sel); }
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function rp(n) {
+      var v = Math.round(Number(n) || 0);
+      return (v < 0 ? '-' : '') + 'Rp' + Math.abs(v).toLocaleString('id-ID');
+    }
+    function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* diabaikan */ } }
+    function load(key, fallback) {
+      try { var v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+    }
+    function numOrUndef(v) { return v === '' || v == null ? undefined : Number(v); }
+
+    // ---------- state ----------
+    var state = {
+      token: load('rf_token', null),
+      user: load('rf_user', null),
+      products: [],
+      orders: load('rf_orders', []),
+      lines: [{ productId: '', qty: 1 }],
+      editingId: null
+    };
+
+    // ---------- toast dan log ----------
+    function toast(message, kind) {
+      var colors = { ok: 'bg-emerald-600', err: 'bg-rose-600', info: 'bg-slate-800' };
+      var el = document.createElement('div');
+      el.className = 'rounded-lg px-4 py-3 text-sm text-white shadow-lg ' + (colors[kind] || colors.info);
+      el.textContent = message;
+      $('#toasts').appendChild(el);
+      setTimeout(function () { el.remove(); }, 4500);
+    }
+
+    function maskTokens(data) {
+      return JSON.parse(JSON.stringify(data, function (k, v) {
+        return k === 'token' && typeof v === 'string' ? v.slice(0, 12) + '...' : v;
+      }));
+    }
+
+    function addLog(method, path, status, ms, data) {
+      var ok = status >= 200 && status < 300;
+      var li = document.createElement('li');
+      li.innerHTML =
+        '<details class="rounded-md border ' + (ok ? 'border-emerald-200 bg-emerald-50' : 'border-rose-200 bg-rose-50') + '">' +
+        '<summary class="flex items-center justify-between px-2 py-1">' +
+        '<span><b>' + esc(method) + '</b> ' + esc(path) + '</span>' +
+        '<span class="font-mono ' + (ok ? 'text-emerald-700' : 'text-rose-700') + '">' + esc(status) + ' · ' + esc(ms) + ' ms</span></summary>' +
+        '<pre class="border-t border-slate-200 bg-white p-2 font-mono text-[11px]">' + esc(JSON.stringify(maskTokens(data), null, 2)) + '</pre></details>';
+      var log = $('#log');
+      log.prepend(li);
+      while (log.children.length > 12) log.lastChild.remove();
+    }
+
+    // ---------- klien API ----------
+    // Fitur katalog dan order terkunci di UI sampai login. Jika token kedaluwarsa (server membalas 401),
+    // sesi dibersihkan dan UI terkunci lagi.
+    function api(method, path, body) {
+      var headers = { 'Content-Type': 'application/json' };
+      if (state.token) headers.Authorization = 'Bearer ' + state.token;
+      var t0 = performance.now();
+      return fetch(path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            var ms = Math.round(performance.now() - t0);
+            addLog(method, path, res.status, ms, data);
+            var expired = false;
+            if (res.status === 401 && state.token && path !== '/auth/login') { expired = true; expireSession(); }
+            return { status: res.status, ok: res.ok, data: data, expired: expired };
+          });
+        })
+        .catch(function () {
+          addLog(method, path, 0, 0, { error: 'Tidak dapat terhubung ke server' });
+          toast('Tidak dapat terhubung ke server. Pastikan "npm start" berjalan.', 'err');
+          return { status: 0, ok: false, data: {} };
+        });
+    }
+
+    // Tampilkan galat API; lewati jika sesi baru saja kedaluwarsa (pesannya sudah ditampilkan expireSession).
+    function fail(r) {
+      if (!r.expired) toast(errorText(r), 'err');
+    }
+
+    function errorText(r) {
+      var d = r.data || {};
+      var msg = d.error || 'Terjadi kesalahan';
+      if (Array.isArray(d.details) && d.details.length) msg += ': ' + d.details.join('; ');
+      return '[' + r.status + '] ' + msg;
+    }
+
+    // ---------- UAT checklist ----------
+    var UAT = [
+      ['U-01', 'Daftar akun baru dengan data valid'],
+      ['U-02', 'Daftar dengan data tidak valid (mis. password 5 karakter) ditolak'],
+      ['U-03', 'Login dan memperoleh token'],
+      ['U-04', 'Tambah produk baru (setelah login)'],
+      ['U-05', 'Lihat katalog tanpa login (logout dulu): daftar tampil, tombol dan isian terkunci'],
+      ['U-06', 'Buat order satu produk, cek total dan stok berkurang'],
+      ['U-07', 'Order dengan diskon; ongkir 15.000 untuk < 500.000, gratis untuk >= 500.000'],
+      ['U-08', 'Batalkan order sendiri, stok kembali'],
+      ['U-09', 'Ubah harga dan stok produk'],
+      ['U-10', 'Hapus produk saat login; saat logout tombol Hapus nonaktif (terkunci)']
+    ];
+    var uatDone = load('rf_uat', {});
+
+    function renderUat() {
+      $('#uatList').innerHTML = UAT.map(function (s) {
+        return '<li><label class="flex items-start gap-2"><input type="checkbox" data-uat="' + s[0] + '" class="mt-1"' +
+          (uatDone[s[0]] ? ' checked' : '') + ' /><span><b>' + s[0] + '</b> ' + esc(s[1]) + '</span></label></li>';
+      }).join('');
+      var n = Object.keys(uatDone).filter(function (k) { return uatDone[k]; }).length;
+      $('#uatProgress').textContent = n + '/10';
+    }
+
+    // ---------- auth UI ----------
+    function renderAuth() {
+      var bar = $('#authBar');
+      if (state.token && state.user) {
+        bar.innerHTML = '<span class="text-slate-300">Masuk sebagai <b class="text-white">' + esc(state.user.email) +
+          '</b> <span class="text-xs">(id ' + esc(state.user.id) + ')</span></span>' +
+          '<button id="logout" data-logout class="rounded-lg border border-slate-500 px-3 py-1.5 text-sm hover:bg-slate-800">Logout</button>';
+      } else {
+        bar.innerHTML = '<span class="rounded-full bg-slate-700 px-3 py-1 text-xs text-slate-200">Belum login</span>';
+      }
+      applyAuth();
+    }
+
+    // Mengunci/membuka katalog dan order sesuai status login.
+    function applyAuth() {
+      var on = !!(state.token && state.user);
+      $('#catalogSet').disabled = !on;
+      $('#orderSet').disabled = !on;
+      $('#catalogLock').classList.toggle('hidden', on);
+      $('#orderLock').classList.toggle('hidden', on);
+      // Sudah login: sembunyikan form Login/Register, tampilkan kartu sesi aktif.
+      $('#authCard').classList.toggle('hidden', on);
+      $('#sessionCard').classList.toggle('hidden', !on);
+      if (on) $('#sessionEmail').textContent = state.user.email;
+      else showTab('login');
+    }
+
+    function needLogin() {
+      if (state.token && state.user) return false;
+      toast('Login atau daftar dulu untuk memakai fitur ini.', 'err');
+      return true;
+    }
+
+    function expireSession() {
+      setSession(null, null);
+      try { localStorage.removeItem('rf_token'); localStorage.removeItem('rf_user'); } catch (e) { /* diabaikan */ }
+      toast('Sesi berakhir atau token tidak valid. Silakan login lagi.', 'err');
+    }
+
+    function showTab(which) {
+      var login = which === 'login';
+      $('#loginForm').classList.toggle('hidden', !login);
+      $('#registerForm').classList.toggle('hidden', login);
+      var on = 'bg-white shadow-sm text-slate-900';
+      var off = 'text-slate-500 hover:text-slate-800';
+      $('#tabLogin').className = 'flex-1 rounded-md px-3 py-1.5 ' + (login ? on : off);
+      $('#tabRegister').className = 'flex-1 rounded-md px-3 py-1.5 ' + (login ? off : on);
+    }
+
+    function setSession(token, user) {
+      state.token = token;
+      state.user = user;
+      store('rf_token', token);
+      store('rf_user', user);
+      renderAuth();
+    }
+
+    // ---------- produk ----------
+    function renderProducts() {
+      var rows = state.products.map(function (p) {
+        return '<tr class="border-b border-slate-100">' +
+          '<td class="py-2 pr-3 text-slate-500">' + esc(p.id) + '</td>' +
+          '<td class="py-2 pr-3 font-medium">' + esc(p.name) + '</td>' +
+          '<td class="py-2 pr-3 text-right">' + rp(p.price) + '</td>' +
+          '<td class="py-2 pr-3 text-right ' + (p.stock <= 0 ? 'font-semibold text-rose-600' : '') + '">' + esc(p.stock) + '</td>' +
+          '<td class="py-2 text-right whitespace-nowrap">' +
+          '<button data-edit="' + esc(p.id) + '" class="rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50">Ubah</button> ' +
+          '<button data-delete="' + esc(p.id) + '" class="rounded-md border border-rose-300 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50">Hapus</button>' +
+          '</td></tr>';
+      }).join('');
+      $('#productRows').innerHTML = rows || '<tr><td colspan="5" class="py-6 text-center text-slate-500">Belum ada produk.</td></tr>';
+      renderLines();
+    }
+
+    function loadProducts() {
+      return api('GET', '/products').then(function (r) {
+        if (r.ok) {
+          state.products = r.data.data || [];
+          renderProducts();
+        } else {
+          fail(r);
+        }
+      });
+    }
+
+    // ---------- order: baris dan pratinjau ----------
+    function renderLines() {
+      var opts = '<option value="">Pilih produk...</option>' + state.products.map(function (p) {
+        return '<option value="' + esc(p.id) + '">' + esc(p.name) + ' - ' + rp(p.price) + ' (stok ' + esc(p.stock) + ')</option>';
+      }).join('');
+      $('#lines').innerHTML = state.lines.map(function (l, i) {
+        return '<div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 p-2" data-line="' + i + '">' +
+          '<select class="line-product w-full rounded-lg border border-slate-300 px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" aria-label="Produk">' + opts + '</select>' +
+          '<label class="flex items-center gap-2 text-sm text-slate-600">Jumlah ' +
+          '<input type="number" step="any" class="line-qty w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" value="' + esc(l.qty) + '" /></label>' +
+          '<button type="button" class="line-remove ml-auto rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-500 hover:bg-slate-50">Hapus baris</button></div>';
+      }).join('');
+      Array.prototype.forEach.call($('#lines').querySelectorAll('select'), function (sel, i) {
+        sel.value = state.lines[i].productId;
+        if (sel.value !== String(state.lines[i].productId)) state.lines[i].productId = '';
+      });
+      updatePreview();
+    }
+
+    function updatePreview() {
+      var subtotal = 0;
+      state.lines.forEach(function (l) {
+        var p = state.products.filter(function (x) { return String(x.id) === String(l.productId); })[0];
+        var q = Number(l.qty);
+        if (p && isFinite(q)) subtotal += p.price * q;
+      });
+      var raw = $('#discount').value;
+      var d = raw === '' ? 0 : Number(raw);
+      var invalid = !isFinite(d) || d < 0 || d > 100;
+      var discount = invalid ? 0 : Math.round(subtotal * d / 100);
+      var shipping = subtotal <= 0 ? 0 : subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
+      var total = subtotal - discount + shipping;
+
+      $('#pvSubtotal').textContent = rp(subtotal);
+      $('#pvDiscount').textContent = '-' + rp(discount).replace('-', '');
+      $('#pvShipping').textContent = shipping === 0 && subtotal > 0 ? 'Gratis' : rp(shipping);
+      $('#pvTotal').textContent = rp(total);
+
+      var note = '';
+      if (invalid) note = 'Diskon harus angka 0 sampai 100. Server akan menolak nilai ini.';
+      else if (subtotal <= 0) note = 'Pilih produk dan jumlah untuk melihat perhitungan.';
+      else if (subtotal >= FREE_SHIPPING_THRESHOLD) note = 'Gratis ongkir (subtotal Rp500.000 atau lebih).';
+      else note = 'Ongkir Rp15.000. Tambah belanja ' + rp(FREE_SHIPPING_THRESHOLD - subtotal) + ' lagi untuk gratis ongkir.';
+      $('#pvNote').textContent = note;
+      $('#pvNote').className = 'mt-2 text-xs ' + (invalid ? 'text-rose-600' : 'text-slate-500');
+    }
+
+    // ---------- order: daftar ----------
+    function saveOrders() { store('rf_orders', state.orders); }
+
+    function renderOrders() {
+      var html = state.orders.slice().reverse().map(function (o) {
+        var cancelled = o.status === 'CANCELLED';
+        var items = (o.items || []).map(function (i) { return esc(i.name) + ' x' + esc(i.quantity); }).join(', ');
+        return '<li class="rounded-lg border border-slate-200 p-3 text-sm">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div><b>Order #' + esc(o.id) + '</b> ' +
+          '<span class="ml-1 rounded-full px-2 py-0.5 text-xs ' + (cancelled ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700') + '">' + esc(o.status) + '</span>' +
+          '<span class="ml-2 text-xs text-slate-500">pemilik id ' + esc(o.userId) + '</span></div>' +
+          '<button data-cancel="' + esc(o.id) + '" class="rounded-md border border-rose-300 px-3 py-1 text-xs text-rose-700 hover:bg-rose-50">Cancel Order</button></div>' +
+          '<p class="mt-1 text-xs text-slate-600">' + items + '</p>' +
+          '<dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs sm:grid-cols-4">' +
+          '<div><dt class="text-slate-500">Subtotal</dt><dd>' + rp(o.subtotal) + '</dd></div>' +
+          '<div><dt class="text-slate-500">Diskon</dt><dd>-' + rp(o.discountAmount).replace('-', '') + '</dd></div>' +
+          '<div><dt class="text-slate-500">Ongkir</dt><dd>' + (o.shipping === 0 ? 'Gratis' : rp(o.shipping)) + '</dd></div>' +
+          '<div><dt class="text-slate-500">Total</dt><dd class="font-semibold">' + rp(o.total) + '</dd></div></dl></li>';
+      }).join('');
+      $('#orderList').innerHTML = html || '<li class="text-sm text-slate-500">Belum ada order. Order yang dibuat di sini tampil di daftar ini.</li>';
+    }
+
+    // ---------- event: auth ----------
+    $('#tabLogin').addEventListener('click', function () { showTab('login'); });
+    $('#tabRegister').addEventListener('click', function () { showTab('register'); });
+
+    $('#registerForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target;
+      api('POST', '/auth/register', { name: f.name.value, email: f.email.value, password: f.password.value }).then(function (r) {
+        if (r.ok) {
+          toast('Akun berhasil dibuat. Silakan login.', 'ok');
+          $('#loginForm').email.value = f.email.value;
+          $('#loginForm').password.value = '';
+          f.reset();
+          showTab('login');
+        } else {
+          fail(r);
+        }
+      });
+    });
+
+    $('#loginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target;
+      api('POST', '/auth/login', { email: f.email.value, password: f.password.value }).then(function (r) {
+        if (r.ok) {
+          setSession(r.data.token, r.data.user);
+          f.reset();
+          toast('Login berhasil. Token tersimpan di browser.', 'ok');
+        } else {
+          fail(r);
+        }
+      });
+    });
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('[data-logout]')) {
+        setSession(null, null);
+        try { localStorage.removeItem('rf_token'); localStorage.removeItem('rf_user'); } catch (err) { /* diabaikan */ }
+        toast('Anda sudah logout.', 'info');
+      }
+    });
+
+    // ---------- event: produk ----------
+    $('#reloadProducts').addEventListener('click', function () { if (needLogin()) return; loadProducts(); });
+
+    $('#productForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (needLogin()) return;
+      var f = e.target;
+      var body = { name: f.name.value, price: numOrUndef(f.price.value), stock: numOrUndef(f.stock.value) };
+      api('POST', '/products', body).then(function (r) {
+        if (r.ok) {
+          toast('Produk ditambahkan.', 'ok');
+          f.reset();
+          loadProducts();
+        } else {
+          fail(r);
+        }
+      });
+    });
+
+    $('#productRows').addEventListener('click', function (e) {
+      if (needLogin()) return;
+      var edit = e.target.closest('[data-edit]');
+      var del = e.target.closest('[data-delete]');
+      if (edit) {
+        var p = state.products.filter(function (x) { return String(x.id) === edit.dataset.edit; })[0];
+        if (!p) return;
+        state.editingId = p.id;
+        $('#editId').textContent = '#' + p.id + ' - ' + p.name;
+        $('#editForm').price.value = p.price;
+        $('#editForm').stock.value = p.stock;
+        $('#editDialog').showModal();
+      } else if (del) {
+        if (!window.confirm('Hapus produk #' + del.dataset.delete + '?')) return;
+        api('DELETE', '/products/' + encodeURIComponent(del.dataset.delete)).then(function (r) {
+          if (r.ok) { toast('Produk dihapus.', 'ok'); loadProducts(); } else { fail(r); }
+        });
+      }
+    });
+
+    $('#editCancel').addEventListener('click', function () { $('#editDialog').close(); });
+    $('#editForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (needLogin()) return;
+      var f = e.target;
+      var body = { price: numOrUndef(f.price.value), stock: numOrUndef(f.stock.value) };
+      api('PUT', '/products/' + encodeURIComponent(state.editingId), body).then(function (r) {
+        if (r.ok) {
+          $('#editDialog').close();
+          toast('Produk diperbarui.', 'ok');
+          loadProducts();
+        } else {
+          fail(r);
+        }
+      });
+    });
+
+    // ---------- event: order ----------
+    $('#addLine').addEventListener('click', function () {
+      if (needLogin()) return;
+      state.lines.push({ productId: '', qty: 1 });
+      renderLines();
+    });
+
+    $('#lines').addEventListener('input', function (e) {
+      var row = e.target.closest('[data-line]');
+      if (!row) return;
+      var i = Number(row.dataset.line);
+      if (e.target.classList.contains('line-product')) state.lines[i].productId = e.target.value;
+      if (e.target.classList.contains('line-qty')) state.lines[i].qty = e.target.value;
+      updatePreview();
+    });
+
+    $('#lines').addEventListener('click', function (e) {
+      var btn = e.target.closest('.line-remove');
+      if (!btn) return;
+      var i = Number(btn.closest('[data-line]').dataset.line);
+      state.lines.splice(i, 1);
+      if (!state.lines.length) state.lines.push({ productId: '', qty: 1 });
+      renderLines();
+    });
+
+    $('#discount').addEventListener('input', updatePreview);
+
+    $('#orderForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (needLogin()) return;
+      var items = state.lines
+        .filter(function (l) { return l.productId !== ''; })
+        .map(function (l) { return { productId: Number(l.productId), quantity: l.qty === '' ? 0 : Number(l.qty) }; });
+      var body = { items: items };
+      var d = numOrUndef($('#discount').value);
+      if (d !== undefined) body.discountPercent = d;
+      api('POST', '/orders', body).then(function (r) {
+        if (r.ok) {
+          state.orders.push(r.data.data);
+          saveOrders();
+          renderOrders();
+          toast('Order #' + r.data.data.id + ' dibuat. Total ' + rp(r.data.data.total) + '.', 'ok');
+          state.lines = [{ productId: '', qty: 1 }];
+          $('#discount').value = '';
+          loadProducts();
+        } else {
+          fail(r);
+        }
+      });
+    });
+
+    $('#orderList').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-cancel]');
+      if (!btn) return;
+      if (needLogin()) return;
+      api('PATCH', '/orders/' + encodeURIComponent(btn.dataset.cancel) + '/cancel').then(function (r) {
+        if (r.ok) {
+          state.orders = state.orders.map(function (o) { return String(o.id) === btn.dataset.cancel ? r.data.data : o; });
+          saveOrders();
+          renderOrders();
+          toast('Order #' + btn.dataset.cancel + ' dibatalkan.', 'ok');
+          loadProducts();
+        } else {
+          fail(r);
+        }
+      });
+    });
+
+    // ---------- event: lain-lain ----------
+    $('#clearLog').addEventListener('click', function () { $('#log').innerHTML = ''; });
+    $('#uatList').addEventListener('change', function (e) {
+      var id = e.target.dataset.uat;
+      if (!id) return;
+      uatDone[id] = e.target.checked;
+      store('rf_uat', uatDone);
+      renderUat();
+    });
+
+    // ---------- mulai ----------
+    showTab('login');
+    renderAuth();
+    renderUat();
+    renderOrders();
+    renderLines();
+    loadProducts();
+  </script>
+</body>
+</html>
