@@ -1,0 +1,56 @@
+name: CI QA
+
+on:
+  push:
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start API server in background
+        run: |
+          nohup npm start > server.log 2>&1 &
+          npx wait-on http-get://localhost:3000/health --timeout 30000
+
+      - name: Unit test + coverage (Jest)
+        run: npm test
+
+      # Tetap dijalankan walau langkah Jest gagal (selama workflow tidak dibatalkan), agar laporan
+      # Newman selalu terunggah. Job tetap berstatus Failed bila salah satu langkah gagal.
+      - name: API test (Newman, data-driven testdata.csv)
+        if: ${{ !cancelled() }}
+        run: npm run test:api
+
+      - name: Show server log
+        if: always()
+        run: cat server.log || true
+
+      - name: Upload Jest coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jest-coverage-report
+          path: coverage/
+          if-no-files-found: warn
+
+      - name: Upload Newman HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-html-report
+          path: reports/newman-report.html
+          if-no-files-found: warn
