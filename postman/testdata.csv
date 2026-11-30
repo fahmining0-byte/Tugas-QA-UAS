@@ -1,0 +1,8 @@
+scenario,email,password,name,expected_status
+valid registration,UNIQUE@retailflow.test,Passw0rd123,Valid User,201
+password 7 chars (BVA),UNIQUE@retailflow.test,Passwo1,Short Pass,400
+password without digit,UNIQUE@retailflow.test,PasswordOnly,No Digit,400
+email without at-sign,invalid-email.retailflow.test,Passw0rd123,No At,400
+email without domain (BUG-001),UNIQUE@localhost,Passw0rd123,No Domain,400
+name 1 char (BVA),UNIQUE@retailflow.test,Passw0rd123,A,400
+email empty domain,UNIQUE@,Passw0rd123,Empty Domain,400
