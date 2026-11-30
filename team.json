@@ -1,0 +1,10 @@
+{
+  "kelompok": "Kelompok 01",
+  "catatan": "Isi nama, nim, peran, dan kontribusi (total kontribusi harus 100%). Hapus objek berlebih jika anggota kurang dari 5.",
+  "anggota": [
+    { "nama": "", "nim": "", "peran": "Test Lead", "kontribusi": 25, "tandaTangan": "Disetujui" },
+    { "nama": "", "nim": "", "peran": "Test Engineer", "kontribusi": 25, "tandaTangan": "Disetujui" },
+    { "nama": "", "nim": "", "peran": "Test Engineer", "kontribusi": 25, "tandaTangan": "Disetujui" },
+    { "nama": "", "nim": "", "peran": "Automation Engineer", "kontribusi": 25, "tandaTangan": "Disetujui" }
+  ]
+}
