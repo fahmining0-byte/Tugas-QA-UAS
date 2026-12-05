@@ -59,8 +59,8 @@ function validateProduct(product = {}, isUpdate = false) {
 
   // Validasi tipe dan nilai input stok produk
   if (stock !== undefined) {
-    if (!Number.isInteger(stock)) {
-      errors.push('stock must be an integer');
+    if (!Number.isInteger(stock) || stock < 0) {
+      errors.push('stock must be a non-negative integer');
     }
   }
 
