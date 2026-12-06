@@ -1,10 +1,10 @@
-# RetailFlow API - Proyek Referensi STLC
+# RetailFlow API
 
 <!-- ringkasan-angka:start -->
-> **Angka acuan proyek (build setelah perbaikan, 2026-12-01):** 35 unit test Jest, coverage 100% · Newman 44 request dan 129 assertion, 0 gagal · 40 test case black-box, pass rate 100% (baseline sebelum perbaikan 80%) · 7 defect, seluruhnya Closed · Cyclomatic Complexity: `validateRegistration` V(G)=8, `validateProduct` V(G)=12 (11 feasible path), `calculateOrderTotal` V(G)=10
+> Angka acuan proyek (build setelah perbaikan, 2026-12-01): 35 unit test Jest, coverage 100% · Newman 44 request dan 129 assertion, 0 gagal · 40 test case black-box, pass rate 100% (baseline sebelum perbaikan 80%) · 7 defect, seluruhnya Closed · Cyclomatic Complexity: `validateRegistration` V(G)=8, `validateProduct` V(G)=12 (11 feasible path), `calculateOrderTotal` V(G)=10
 <!-- ringkasan-angka:end -->
 
-Proyek demonstrasi Software Testing Life Cycle: aplikasi REST API (Node.js + Express, in-memory DB) yang awalnya memuat **7 bug sengaja** (kini seluruhnya diperbaiki dan Closed, lihat `docs/03`), lengkap dengan unit test (Jest), API automation (Postman/Newman), CI/CD (GitHub Actions), performance test (k6), dan dokumen QA.
+Proyek UAS Pengujian dan Validasi Perangkat Lunak, saya kerjakan sendiri (M. Fachmi Putra Taufani, NPM 4523215003). Aplikasinya REST API (Node.js + Express, database in-memory) yang awalnya memuat 7 bug sengaja. Ketujuhnya sudah diperbaiki dan berstatus Closed (lihat `docs/03`). Di sekitar aplikasi ada unit test (Jest), API automation (Postman/Newman), CI/CD (GitHub Actions), performance test (k6), dan dokumen QA.
 
 ## Menjalankan
 
@@ -22,23 +22,23 @@ npm run build:collection # generate ulang postman/collection.json dari scripts/
 
 ## Pengemasan Deliverable
 
-Dua perintah menghasilkan paket final di `output/UAS-PDV-Kelompok01/` (folder `output/` tidak ikut di-commit).
+Paket final dibuat dengan salah satu perintah di bawah. Hasilnya ada di `output/UAS-PDV-4523215003/`, folder yang tidak ikut di-commit. Nama folder memakai NPM dari `identitas.json`.
 
 | Perintah | Fungsi |
 |----------|--------|
-| `npm run package:docs` | Hanya membangun dokumen dari `docs/`: laporan PDF dan DOCX, spreadsheet XLSX, slide PPTX. Cepat, tidak menjalankan test. Salin juga `coverage/` dan `reports/newman-report.html` jika sudah ada. |
-| `npm run package:all` | Alur lengkap: `npm test` (Jest + coverage), `npm run test:api:auto` (server + Newman), lalu membangun seluruh dokumen. Berhenti jika ada test yang gagal. |
+| `npm run package:docs` | Membangun dokumen dari `docs/`: laporan PDF dan DOCX, spreadsheet XLSX, dan slide PPTX. Lebih cepat karena tidak menjalankan test. `coverage/` dan `reports/newman-report.html` ikut disalin kalau sudah ada. |
+| `npm run package:all` | Menjalankan `npm test` (Jest + coverage) dan `npm run test:api:auto` (server + Newman), lalu membangun semua dokumen. Berhenti kalau ada test yang gagal. |
 
-Isi `output/UAS-PDV-Kelompok01/`:
+Isi `output/UAS-PDV-4523215003/`:
 
-- `01-Test-Report-Lengkap.pdf` dan `.docx`: sampul, daftar isi, Bab I-VII, Lampiran A-C
+- `01-Test-Report-Lengkap.pdf` dan `.docx`: sampul, daftar isi, Bab I-VII, Lampiran A-B
 - `02-TestCases-RTM-Defects.xlsx`: Summary Dashboard, 40 test case, RTM, Defect Log
 - `03-Slide-Demo-Presentasi.pptx`: 12 slide demo
 - `coverage/` dan `reports/newman-report.html`: salinan laporan test
 
-Prasyarat: Google Chrome atau Chromium terpasang (dipakai merender diagram Mermaid dan PDF secara lokal). Jika lokasinya tidak standar, set `CHROME_PATH`, misalnya `CHROME_PATH="/path/ke/chrome" npm run package:docs`.
+PDF dan diagram Mermaid dirender lokal, jadi perlu Google Chrome atau Chromium. Kalau lokasinya tidak standar, set `CHROME_PATH`, misalnya `CHROME_PATH="/path/ke/chrome" npm run package:docs`.
 
-Tangkapan layar bukti (`docs/screenshots/*.png`, lihat `docs/screenshots/README.md`) otomatis disisipkan ke Lampiran B jika file-nya ada.
+Tangkapan layar bukti (`docs/screenshots/*.png`, lihat `docs/screenshots/README.md`) masuk ke Lampiran B kalau file-nya ada. Nama dan NPM di sampul dan properti dokumen dibaca dari `identitas.json`.
 
 ## Endpoint
 
@@ -65,5 +65,5 @@ Tambahan infrastruktur: `GET /health`.
 | `docs/04-uat-sus-templates.md` | UAT, Berita Acara, SUS |
 | `docs/05-performance-bonus.md` | Panduan k6 |
 | `docs/06-demo-slides.md` | Kerangka slide demo 10 menit |
-| `docs/07-lampiran-administrasi.md` | Lampiran AI & kontribusi tim |
+| `docs/07-lampiran-administrasi.md` | Identitas dan pernyataan |
 | `docs/whitebox-analysis.md` | CFG Mermaid + Cyclomatic Complexity |

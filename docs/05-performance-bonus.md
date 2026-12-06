@@ -1,9 +1,5 @@
 # Performance Testing (Bonus) dengan k6
 
-<!-- ringkasan-angka:start -->
-> **Angka acuan proyek (build setelah perbaikan, 2026-12-01):** 35 unit test Jest, coverage 100% · Newman 44 request dan 129 assertion, 0 gagal · 40 test case black-box, pass rate 100% (baseline sebelum perbaikan 80%) · 7 defect, seluruhnya Closed · Cyclomatic Complexity: `validateRegistration` V(G)=8, `validateProduct` V(G)=12 (11 feasible path), `calculateOrderTotal` V(G)=10
-<!-- ringkasan-angka:end -->
-
 Skrip: `performance/load-test.js`. Target: `POST /auth/login` dan `GET /products`.
 
 ## 1. Instalasi k6
@@ -31,7 +27,7 @@ k6 run -e BASE_URL=http://localhost:3000 performance/load-test.js
 k6 run --summary-export=reports/k6-summary.json performance/load-test.js
 ```
 
-Catatan: `setup()` mendaftarkan satu user uji (`k6.<timestamp>@retailflow.test`) sehingga skrip dapat dijalankan berulang tanpa konflik email.
+`setup()` mendaftarkan satu user uji (`k6.<timestamp>@retailflow.test`), jadi skrip bisa dijalankan berulang tanpa konflik email.
 
 ## 3. Skenario Beban
 
@@ -54,14 +50,14 @@ Setiap iterasi VU: login → GET products → `sleep(1)` (think time). Total sek
 | `checks: rate>0.99` | > 99% check lulus |
 | `business_errors: rate<0.01` | Error fungsional (status/body salah) < 1% |
 
-Jika ada threshold terlampaui, k6 selesai dengan exit code 99 (cocok untuk gerbang CI).
+Kalau ada threshold yang terlampaui, k6 selesai dengan exit code 99, sehingga cocok dipakai sebagai gerbang CI.
 
 ## 5. Membaca Metrik
 
 | Metrik | Makna | Cara membaca |
 |--------|-------|--------------|
 | `http_reqs` | Jumlah dan laju request (req/s) | Throughput; naik sebanding VU bila server sehat |
-| `http_req_duration` | Waktu total request (kirim + tunggu + terima) | Lihat `avg`, `med`, `p(90)`, `p(95)`, `max`; fokus pada **p(95)** karena rata-rata menyembunyikan outlier |
+| `http_req_duration` | Waktu total request (kirim + tunggu + terima) | Lihat `avg`, `med`, `p(90)`, `p(95)`, `max`; fokus pada p(95) karena rata-rata menyembunyikan outlier |
 | `http_req_waiting` | TTFB, waktu server memproses | Tinggi = bottleneck di server (mis. hashing scrypt pada login) |
 | `http_req_failed` | Rasio request gagal | Harus mendekati 0 |
 | `checks` | Persentase assertion `check()` lulus | Harus > 99% |
@@ -69,14 +65,14 @@ Jika ada threshold terlampaui, k6 selesai dengan exit code 99 (cocok untuk gerba
 | `iteration_duration` | Waktu satu siklus skenario | Termasuk `sleep(1)`, jadi >= 1 detik |
 | `login_duration`, `products_duration` | Trend kustom per endpoint | Bandingkan beban relatif antar endpoint |
 
-Contoh keluaran ringkas yang dibaca:
+Contoh keluaran ringkas:
 
 ```
 OK http_req_duration..............: avg=12ms  med=8ms  p(90)=25ms  p(95)=31ms
 OK http_req_failed................: 0.00%  OK 0   FAIL 1100
 OK checks.........................: 100.00%
 ```
-Tanda OK berarti threshold lulus, FAIL berarti terlampaui. (Angka contoh bersifat ilustrasi; jalankan sendiri untuk hasil pada mesin Anda.)
+OK berarti threshold lulus, FAIL berarti terlampaui. Angka di atas hanya contoh; hasil sebenarnya bergantung pada mesin.
 
 ## 6. Interpretasi dan Tindak Lanjut
 
@@ -88,4 +84,4 @@ Tanda OK berarti threshold lulus, FAIL berarti terlampaui. (Angka contoh bersifa
 
 Pengembangan lanjutan: scenario stress (`target: 200`), spike test, dan integrasi k6 ke `ci-qa.yml` (`grafana/setup-k6-action`).
 
-> Catatan: k6 tidak terpasang pada mesin penyusun dokumen ini, sehingga skrip belum dieksekusi di sini. Jalankan `npm run perf` untuk menghasilkan angka sebenarnya.
+k6 belum terpasang di mesin yang saya pakai, jadi skrip ini belum pernah saya jalankan dan belum ada angka bebannya. Angkanya baru ada setelah `npm run perf` dijalankan.

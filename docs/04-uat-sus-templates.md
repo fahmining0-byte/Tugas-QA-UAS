@@ -1,9 +1,5 @@
 # UAT dan SUS - Hasil Pelaksanaan
 
-<!-- ringkasan-angka:start -->
-> **Angka acuan proyek (build setelah perbaikan, 2026-12-01):** 35 unit test Jest, coverage 100% · Newman 44 request dan 129 assertion, 0 gagal · 40 test case black-box, pass rate 100% (baseline sebelum perbaikan 80%) · 7 defect, seluruhnya Closed · Cyclomatic Complexity: `validateRegistration` V(G)=8, `validateProduct` V(G)=12 (11 feasible path), `calculateOrderTotal` V(G)=10
-<!-- ringkasan-angka:end -->
-
 ## 1. Informasi UAT
 
 | Atribut | Isi |
@@ -15,11 +11,9 @@
 | Prasyarat | Server berjalan, koleksi Postman + environment tersedia, data seed 3 produk |
 | Kriteria lulus UAT | Minimal 9 dari 10 skenario Lulus per pengguna, tidak ada skenario kritis (U-01, U-04, U-06, U-08) gagal |
 
-> **Catatan ruang lingkup:** Sistem utama yang diuji adalah **REST API** (`RetailFlow API`). Antarmuka web statis (`public/index.html`) disediakan sebagai *test harness* untuk memfasilitasi evaluasi UAT dan kuesioner SUS oleh perwakilan pengguna bisnis, tanpa bergantung pada klien API teknis seperti Postman.
-
 ## 2. Skenario UAT End-to-End (10)
 
-Hasil diambil dari jawaban responden pada Google Form (pertanyaan "Status Pengujian 10 Skenario UAT U-01 s.d. U-10"). Kesepuluh responden memilih "Lulus semua 10/10 skenario berhasil dijalankan tanpa kendala".
+Hasil saya ambil dari jawaban Google Form, pada pertanyaan "Status Pengujian 10 Skenario UAT U-01 s.d. U-10". Kesepuluh responden memilih "Lulus semua 10/10 skenario berhasil dijalankan tanpa kendala".
 
 | ID | Skenario (alur bisnis) | Langkah utama | Hasil yang diharapkan | Hasil | Catatan |
 |----|------------------------|---------------|-----------------------|-------|---------|
@@ -34,18 +28,18 @@ Hasil diambil dari jawaban responden pada Google Form (pertanyaan "Status Penguj
 | U-09 | Admin mengubah harga dan stok produk | PUT /products/{id} | Perubahan tampil di daftar produk | Lulus | 10/10 responden |
 | U-10 | Admin menghapus produk yang tidak dijual | DELETE /products/{id} dengan login | Produk hilang dari daftar; tanpa login ditolak | Lulus | 10/10 responden |
 
-> Catatan QA: pada build awal U-06, U-07, U-08, dan U-10 diprediksi **Gagal** (BUG-003/004/006/007). UAT dijalankan pada build setelah ketujuh bug diperbaiki, dan seluruh skenario dinyatakan **Lulus** oleh 10 dari 10 responden. Formulir hanya merekam status keseluruhan per responden (lulus semua atau ada kendala), bukan hasil per skenario.
+Di build awal, U-06, U-07, U-08, dan U-10 diperkirakan gagal (BUG-003, 004, 006, 007). UAT dijalankan pada build setelah ketujuh bug diperbaiki, dan 10 dari 10 responden menyatakan semua skenario lulus. Formulir hanya merekam status keseluruhan per responden (lulus semua atau ada kendala), bukan hasil tiap skenario.
 
 ## 3. Berita Acara UAT
 
-**BERITA ACARA USER ACCEPTANCE TEST (UAT)**
-**Sistem RetailFlow API**
+BERITA ACARA USER ACCEPTANCE TEST (UAT)
+Sistem RetailFlow API
 
 Nomor: 01 / UAT / RetailFlow / XII / 2026
 
-Pada hari Selasa dan Rabu, tanggal 1 dan 2 bulan Desember tahun 2026, telah dilaksanakan User Acceptance Test secara jarak jauh terhadap sistem **RetailFlow API** versi 1.0.0 (build setelah perbaikan BUG-001 s.d. BUG-007) dengan 10 skenario sebagaimana tercantum pada Bagian 2 dokumen ini, oleh 10 responden perwakilan pengguna bisnis.
+Pada hari Selasa dan Rabu, tanggal 1 dan 2 bulan Desember tahun 2026, telah dilaksanakan User Acceptance Test secara jarak jauh terhadap sistem RetailFlow API versi 1.0.0 (build setelah perbaikan BUG-001 s.d. BUG-007) dengan 10 skenario sebagaimana tercantum pada Bagian 2 dokumen ini, oleh 10 responden perwakilan pengguna bisnis.
 
-**Ringkasan hasil**
+Ringkasan hasil
 
 | Item | Jumlah |
 |------|--------|
@@ -54,7 +48,7 @@ Pada hari Selasa dan Rabu, tanggal 1 dan 2 bulan Desember tahun 2026, telah dila
 | Gagal | 0 |
 | Defect baru ditemukan (ID) | Tidak ada |
 
-**Keputusan** (tanda X pada salah satu):
+Keputusan (tanda X pada salah satu):
 
 - ( ) DITERIMA tanpa catatan
 - (X) DITERIMA dengan catatan: skor SUS mentah 10 responden 64,75 (di bawah 68); setelah 2 respons pola seragam dikeluarkan, skor 8 responden valid 68,4 (memenuhi target >= 68). Rincian pada bagian 4.5.
@@ -62,9 +56,9 @@ Pada hari Selasa dan Rabu, tanggal 1 dan 2 bulan Desember tahun 2026, telah dila
 
 Demikian berita acara ini dibuat untuk dipergunakan sebagaimana mestinya.
 
-**Pengesahan responden (10 pengguna)**
+Pengesahan responden (10 pengguna)
 
-Karena UAT dilaksanakan jarak jauh, pengesahan responden berupa **konfirmasi digital** melalui Google Form, bukan tanda tangan basah. Waktu konfirmasi adalah timestamp pengiriman formulir (WIB).
+UAT dilakukan jarak jauh, jadi pengesahan responden berupa konfirmasi digital lewat Google Form, bukan tanda tangan basah. Waktu konfirmasi diambil dari timestamp pengiriman formulir (WIB).
 
 | No | Nama Lengkap | Jabatan / Peran | Skenario Lulus (dari 10) | Keputusan | Pengesahan | Waktu Konfirmasi |
 |----|--------------|-----------------|--------------------------|-----------|------------|------------------|
@@ -82,7 +76,7 @@ Karena UAT dilaksanakan jarak jauh, pengesahan responden berupa **konfirmasi dig
 
 | Disetujui oleh | Diketahui oleh |
 |----------------|----------------|
-| Product Owner | Test Lead |
+| Product Owner | Penyusun (M. Fachmi Putra Taufani) |
 | | |
 | | |
 | (Nama / Tanda tangan / Tanggal) | (Nama / Tanda tangan / Tanggal) |
@@ -91,7 +85,7 @@ Karena UAT dilaksanakan jarak jauh, pengesahan responden berupa **konfirmasi dig
 
 ### 4.1 Kuesioner
 
-Instruksi: setiap responden memberi nilai 1 (**Sangat Tidak Setuju**) sampai 5 (**Sangat Setuju**) untuk 10 pernyataan setelah menyelesaikan UAT.
+Setelah UAT, setiap responden menilai 10 pernyataan berikut dengan skala 1 (Sangat Tidak Setuju) sampai 5 (Sangat Setuju).
 
 | No | Pernyataan | Jenis |
 |----|------------|-------|
@@ -108,7 +102,7 @@ Instruksi: setiap responden memberi nilai 1 (**Sangat Tidak Setuju**) sampai 5 (
 
 ### 4.2 Rekap Jawaban
 
-Sumber: tab Jawaban Google Form UAT dan SUS (10 respons, 1 - 2 Desember 2026). Skor dihitung dengan rumus pada bagian 4.3. Rata-rata 8 responden valid yang persis adalah 68,4375, dibulatkan menjadi 68,4.
+Sumber: tab Jawaban Google Form UAT dan SUS (10 respons, 1 - 2 Desember 2026). Skor dihitung dengan rumus di bagian 4.3. Rata-rata 8 responden valid tepatnya 68,4375, saya bulatkan menjadi 68,4.
 
 
 | Responden | Nama | P1 | P2 | P3 | P4 | P5 | P6 | P7 | P8 | P9 | P10 | Skor SUS | Status data |
@@ -123,21 +117,21 @@ Sumber: tab Jawaban Google Form UAT dan SUS (10 respons, 1 - 2 Desember 2026). S
 | R8 | Pudin | 3 | 4 | 4 | 2 | 4 | 4 | 3 | 4 | 4 | 3 | 52,5 | Valid |
 | R9 | Gilang permana | 4 | 3 | 4 | 1 | 5 | 3 | 4 | 2 | 4 | 1 | 77,5 | Valid |
 | R10 | Alvin Christoper | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 50,0 | Dikeluarkan (pola seragam) |
-| **Rata-rata 10 responden (mentah)** | | | | | | | | | | | | **64,75** | |
-| **Rata-rata 8 responden valid** | | | | | | | | | | | | **68,4** | Skor akhir |
+| Rata-rata 10 responden (mentah) | | | | | | | | | | | | 64,75 | |
+| Rata-rata 8 responden valid | | | | | | | | | | | | 68,4 | Skor akhir |
 
 ### 4.3 Rumus Perhitungan
 
-1. Pernyataan **ganjil** (1, 3, 5, 7, 9): kontribusi = **nilai - 1**.
-2. Pernyataan **genap** (2, 4, 6, 8, 10): kontribusi = **5 - nilai**.
+1. Pernyataan ganjil (1, 3, 5, 7, 9): kontribusi = nilai - 1.
+2. Pernyataan genap (2, 4, 6, 8, 10): kontribusi = 5 - nilai.
 3. Jumlahkan 10 kontribusi (rentang 0-40).
-4. **Skor SUS responden = jumlah kontribusi x 2,5** (rentang 0-100).
-5. **Skor akhir = rata-rata skor SUS seluruh responden.**
+4. Skor SUS responden = jumlah kontribusi x 2,5 (rentang 0-100).
+5. Skor akhir = rata-rata skor SUS seluruh responden.
 
 Rumus ringkas: `SUS = 2,5 x [ Σ(nilai ganjil - 1) + Σ(5 - nilai genap) ]`
 
-**Contoh ilustrasi (bukan hasil nyata)**: jawaban P1..P10 = 4, 2, 4, 1, 5, 2, 4, 2, 4, 2.
-Ganjil: (4-1)+(4-1)+(5-1)+(4-1)+(4-1) = 3+3+4+3+3 = 16. Genap: (5-2)+(5-1)+(5-2)+(5-2)+(5-2) = 3+4+3+3+3 = 16. Jumlah = 32; SUS = 32 x 2,5 = **80,0**.
+Contoh ilustrasi (bukan hasil nyata): jawaban P1..P10 = 4, 2, 4, 1, 5, 2, 4, 2, 4, 2.
+Ganjil: (4-1)+(4-1)+(5-1)+(4-1)+(4-1) = 3+3+4+3+3 = 16. Genap: (5-2)+(5-1)+(5-2)+(5-2)+(5-2) = 3+4+3+3+3 = 16. Jumlah = 32; SUS = 32 x 2,5 = 80,0.
 
 ### 4.4 Tabel Interpretasi Skor
 
@@ -152,32 +146,30 @@ Ganjil: (4-1)+(4-1)+(5-1)+(4-1)+(4-1) = 3+3+4+3+3 = 16. Genap: (5-2)+(5-1)+(5-2)
 | 25,1 - 51,6 | F | Poor | Not Acceptable | Detractor |
 | <= 25,0 | F | Worst Imaginable | Not Acceptable | Detractor |
 
-Pengelompokan grade dan adjective disederhanakan dari Sauro & Lewis (grade) dan Bangor dkk. (adjective).
-
-Ambang praktis: skor **>= 68** dianggap di atas rata-rata dan memenuhi exit criteria Test Plan.
+Pengelompokan grade dan adjective saya sederhanakan dari Sauro & Lewis (grade) dan Bangor dkk. (adjective). Skor >= 68 dianggap di atas rata-rata dan memenuhi exit criteria Test Plan.
 
 ### 4.5 Analisis dan Kesimpulan SUS
 
-> **Catatan:** Sistem utama yang diuji adalah **REST API** (`RetailFlow API`). Antarmuka web statis (`public/index.html`) disediakan sebagai *test harness* untuk memfasilitasi evaluasi UAT dan kuesioner SUS oleh perwakilan pengguna bisnis, tanpa bergantung pada klien API teknis seperti Postman. Karena itu skor SUS di bawah mencerminkan kemudahan menjalankan skenario melalui antarmuka bantu tersebut, bukan evaluasi usability produk antarmuka web yang berdiri sendiri.
+Yang diuji adalah REST API. Antarmuka web (`public/index.html`) hanya alat bantu agar responden tidak perlu memakai Postman. Jadi skor SUS di bawah mengukur kemudahan menjalankan skenario lewat alat bantu itu, bukan usability produk antarmuka web yang berdiri sendiri.
 
-**a. Skor mentah (seluruh 10 responden).** Rata-rata **64,75** (Grade C). Sebaran skor 50,0 - 90,0, median 62,5.
+a. Skor mentah (10 responden). Rata-rata 64,75 (Grade C), sebaran 50,0 sampai 90,0, median 62,5.
 
-**b. Validasi kualitas respons.** Responden R6 (Muhammad Hilmi Azkia Rahman) dan R10 (Alvin Christoper) memberi nilai 5 pada **seluruh** pernyataan, baik positif (ganjil) maupun negatif (genap). Pola seragam (*straight-lining*) ini tidak konsisten secara logis: responden sekaligus "sangat setuju" bahwa sistem mudah digunakan (P3) dan "sangat setuju" bahwa sistem terlalu rumit (P2). Karena pernyataan genap SUS berpolaritas terbalik, pola ini otomatis menghasilkan skor 50,0 berapa pun pendapat sebenarnya. Keduanya dikeluarkan dari perhitungan skor akhir, tetapi tetap tercantum pada tabel 4.2 dan Berita Acara (keduanya tetap menyatakan 10/10 skenario lulus).
+b. Kualitas respons. Responden R6 dan R10 menjawab 5 untuk semua pernyataan, baik yang positif (ganjil) maupun yang negatif (genap). Pola seragam (*straight-lining*) ini tidak masuk akal: responden yang sama "sangat setuju" bahwa sistem mudah digunakan (P3) sekaligus "sangat setuju" bahwa sistem terlalu rumit (P2). Karena pernyataan genap SUS berpolaritas terbalik, pola ini selalu menghasilkan skor 50,0 apa pun pendapat sebenarnya. Saya mengeluarkan keduanya dari skor akhir, tetapi tetap mencantumkan mereka di tabel 4.2 dan Berita Acara, karena keduanya tetap menyatakan 10/10 skenario lulus.
 
-**c. Skor akhir (8 responden valid).** Rata-rata **68,4** (Grade C, *Good*, Acceptability *Marginal-High*), sedikit di atas ambang rata-rata industri 68.
+c. Skor akhir (8 responden valid). Rata-rata 68,4 (Grade C, *Good*, Acceptability *Marginal-High*), sedikit di atas ambang 68 yang dipakai sebagai rata-rata industri.
 
-| Kelompok | n | Rata-rata SUS | Grade |
-|----------|---|---------------|-------|
+| Golongan responden | n | Rata-rata SUS | Grade |
+|--------------------|---|---------------|-------|
 | Seluruh responden (mentah) | 10 | 64,75 | C |
-| Responden valid (tanpa pola seragam) | 8 | **68,4** | C |
+| Responden valid (tanpa pola seragam) | 8 | 68,4 | C |
 | Admin Toko (valid) | 2 | 63,75 | C |
 | Kasir / Operasional (valid) | 1 | 90,0 | A+ |
 | Pelanggan (valid) | 5 | 66,0 | C |
 
-**d. Kesimpulan.**
+d. Kesimpulan.
 
-- Skor SUS akhir: **68,4** (Grade C, *Good*); skor mentah 10 responden 64,75.
-- Memenuhi target (>= 68)?  [x] Ya (8 responden valid)  [ ] Tidak
-- UAT: **100% responden (10/10)** menuntaskan seluruh 10 skenario fungsional tanpa kendala.
-- Keterbatasan: skor akhir hanya 0,4 poin di atas ambang, sehingga penilaian kegunaan sebaiknya dibaca sebagai "memadai", bukan "baik sekali". Ukuran sampel per peran kecil (Kasir / Operasional hanya 1 responden valid), sehingga perbandingan antarperan bersifat indikatif. Skor juga dipengaruhi antarmuka bantu (*test harness*), bukan antarmuka produk akhir.
-- Rekomendasi: (1) pada kuesioner berikutnya tambahkan pernyataan pengecekan perhatian atau tampilkan pengingat bahwa pernyataan genap bermakna negatif, untuk mengurangi pola seragam; (2) tinjau butir dengan skor kontribusi rendah, terutama P8 (merepotkan) dan P2 (terlalu rumit) yang rata-rata nilainya paling tinggi di antara pernyataan negatif, misalnya dengan menambahkan petunjuk singkat di setiap langkah panduan UAT; (3) tambahkan pertanyaan per skenario di formulir agar kendala dapat dilacak ke skenario tertentu.
+- Skor SUS akhir 68,4 (Grade C, *Good*). Skor mentah 10 responden 64,75.
+- Target >= 68 terpenuhi, tetapi hanya dengan 8 responden valid.
+- Seluruh responden (10/10) menuntaskan 10 skenario tanpa kendala.
+- Keterbatasan: skor akhir hanya 0,4 poin di atas ambang, jadi hasilnya lebih pas disebut "memadai" ketimbang "baik sekali". Peran Kasir / Operasional diwakili satu responden valid saja, sehingga perbandingan antarperan sebatas gambaran kasar. Skor ini juga menilai antarmuka bantu, bukan antarmuka produk akhir.
+- Rekomendasi: pada putaran SUS berikutnya, sisipkan satu pernyataan pengecek perhatian atau ingatkan bahwa pernyataan genap bermakna negatif, supaya pola seragam lebih jarang muncul. P8 (merepotkan) dan P2 (terlalu rumit) punya nilai tertinggi di antara pernyataan negatif, jadi keduanya layak ditinjau, misalnya dengan petunjuk singkat di tiap langkah panduan UAT. Formulir juga akan lebih berguna bila memuat pertanyaan per skenario, sehingga kendala bisa ditelusuri ke skenarionya.

@@ -1,23 +1,23 @@
 # Test Plan - RetailFlow API
 
 <!-- ringkasan-angka:start -->
-> **Angka acuan proyek (build setelah perbaikan, 2026-12-01):** 35 unit test Jest, coverage 100% · Newman 44 request dan 129 assertion, 0 gagal · 40 test case black-box, pass rate 100% (baseline sebelum perbaikan 80%) · 7 defect, seluruhnya Closed · Cyclomatic Complexity: `validateRegistration` V(G)=8, `validateProduct` V(G)=12 (11 feasible path), `calculateOrderTotal` V(G)=10
+> Angka acuan proyek (build setelah perbaikan, 2026-12-01): 35 unit test Jest, coverage 100% · Newman 44 request dan 129 assertion, 0 gagal · 40 test case black-box, pass rate 100% (baseline sebelum perbaikan 80%) · 7 defect, seluruhnya Closed · Cyclomatic Complexity: `validateRegistration` V(G)=8, `validateProduct` V(G)=12 (11 feasible path), `calculateOrderTotal` V(G)=10
 <!-- ringkasan-angka:end -->
 
-Mengacu pada ISO/IEC/IEEE 29119-3 (Test Documentation): Test Plan tingkat proyek yang mencakup konteks, strategi, risiko, kriteria, sumber daya, dan jadwal.
+Test plan ini mengikuti ISO/IEC/IEEE 29119-3 untuk dokumentasi pengujian.
 
 | Atribut | Isi |
 |---------|-----|
 | ID Dokumen | RF-TP-001 |
 | Versi / Tanggal | 1.0 / 2026-12-01 |
 | Proyek | RetailFlow API (modul Auth, Products, Orders) |
-| Disusun oleh | Test Lead |
+| Disusun oleh | M. Fachmi Putra Taufani (NPM 4523215003) |
 | Status | Draft untuk persetujuan |
 
 ## 1. Pendahuluan
 
 ### 1.1 Tujuan
-Memverifikasi bahwa RetailFlow API memenuhi requirement fungsional dan non-fungsional, serta mendokumentasikan defect yang ditemukan sepanjang siklus STLC (analisis requirement, perencanaan, desain test, eksekusi, pelaporan, penutupan).
+Saya memeriksa apakah RetailFlow API memenuhi requirement fungsional dan non-fungsional, dan mencatat defect yang muncul selama siklus STLC, dari analisis requirement sampai penutupan.
 
 ### 1.2 Referensi
 - ISO/IEC/IEEE 29119-2 (proses) dan 29119-3 (dokumentasi)
@@ -37,17 +37,17 @@ RetailFlow API v1.0.0, Node.js >= 18, Express 4, penyimpanan in-memory.
 | Logika bisnis | Perhitungan total (subtotal, diskon, ongkir), pengurangan/pengembalian stok |
 | Non-fungsional | Response time < 500 ms (API test), load test dasar (k6) |
 | Struktural | Unit test + coverage `businessLogic.js` |
-| Penerimaan | UAT 10 skenario dan kuesioner SUS |
+| Penerimaan | UAT 10 skenario dan kuesioner SUS, dijalankan responden lewat antarmuka web bantu (`public/index.html`) |
 
 ### 2.2 Out of Scope
 | Area | Alasan |
 |------|--------|
-| Antarmuka pengguna (frontend) | Proyek hanya berisi API |
+| Antarmuka web sebagai produk (desain visual, usability, kompatibilitas browser) | Antarmuka web hanya alat bantu (*test harness*) agar responden UAT tidak perlu memakai Postman. Yang diuji tetap REST API, dan skor SUS mengukur kemudahan menjalankan skenario lewat alat bantu itu |
 | Persistensi database sungguhan, migrasi data | Memakai in-memory store |
 | Pembayaran dan integrasi pihak ketiga | Tidak ada di aplikasi |
-| Penetration testing mendalam, OWASP ZAP | Di luar kapasitas tim dan jadwal |
+| Penetration testing mendalam, OWASP ZAP | Di luar waktu dan kapasitas yang saya punya |
 | Stress/soak test skala besar, multi-region | Hanya load test dasar |
-| Pengujian lintas browser dan perangkat mobile | Tidak relevan untuk API |
+| Pengujian lintas browser dan perangkat mobile | Tidak relevan untuk API; antarmuka bantu tidak diuji secara terpisah |
 
 ## 3. Analisis Risiko
 
@@ -70,23 +70,23 @@ Skala: Likelihood (L) dan Impact (I) masing-masing 1-3 (Rendah-Tinggi). Skor = L
 ### 3.2 Risiko Proyek
 | Risiko | L | I | Mitigasi |
 |--------|---|---|----------|
-| Anggota tim tidak tersedia | 2 | 2 | Pairing, dokumentasi di repo |
+| Waktu pengerjaan terbatas karena dikerjakan sendiri | 2 | 2 | Kerjakan sesuai jadwal 4 minggu, dahulukan risiko Tinggi, catat semuanya di repositori |
 | Lingkungan CI tidak stabil | 1 | 2 | Cache npm, health check sebelum test |
 | Perubahan requirement di tengah jadwal | 2 | 2 | Freeze requirement di akhir minggu 1 |
 
 ## 4. Strategi Pengujian
 
-| Level / Tipe | Teknik | Alat | Penanggung Jawab | Sumber |
-|--------------|--------|------|------------------|--------|
-| Unit (white-box) | Statement, branch, basis path (CFG, V(G)) | Jest | Automation Engineer | `tests/`, `docs/whitebox-analysis.md` |
-| Fungsional (black-box) | EP, BVA, Decision Table | Manual + Postman | Test Engineer | `docs/02` |
-| API automation | Positive/negative, JSON Schema, request chaining, data-driven | Postman, Newman | Automation Engineer | `postman/` |
-| Regresi otomatis | Pipeline setiap push | GitHub Actions | Automation Engineer | `.github/workflows/ci-qa.yml` |
-| Performance | Load test (VU ramp-up, threshold) | k6 | Automation Engineer | `performance/` |
-| Penerimaan | UAT 10 skenario, SUS | Formulir manual | Test Lead + pengguna | `docs/04` |
-| Defect management | Life cycle Open-Fixed-Retest-Closed | Tabel defect | Test Lead | `docs/03` |
+| Level / Tipe | Teknik | Alat | Sumber |
+|--------------|--------|------|--------|
+| Unit (white-box) | Statement, branch, basis path (CFG, V(G)) | Jest | `tests/`, `docs/whitebox-analysis.md` |
+| Fungsional (black-box) | EP, BVA, Decision Table | Manual + Postman | `docs/02` |
+| API automation | Positive/negative, JSON Schema, request chaining, data-driven | Postman, Newman | `postman/` |
+| Regresi otomatis | Pipeline setiap push | GitHub Actions | `.github/workflows/ci-qa.yml` |
+| Performance | Load test (VU ramp-up, threshold) | k6 | `performance/` |
+| Penerimaan | UAT 10 skenario, SUS | Antarmuka web bantu dan Google Form | `docs/04` |
+| Defect management | Life cycle Open-Fixed-Retest-Closed | Tabel defect | `docs/03` |
 
-Prinsip: pengujian berbasis risiko (risiko Tinggi diuji lebih awal dan lebih dalam), setiap test case ditautkan ke requirement melalui RTM.
+Risiko Tinggi saya uji lebih awal dan lebih dalam. Setiap test case ditautkan ke requirement lewat RTM.
 
 ### 4.1 Lingkungan Uji
 | Komponen | Spesifikasi |
@@ -117,39 +117,33 @@ Prinsip: pengujian berbasis risiko (risiko Tinggi diuji lebih awal dan lebih dal
 
 ## 6. Peran dan Tanggung Jawab
 
-| Peran | Jumlah | Tanggung Jawab |
-|-------|--------|----------------|
-| Test Lead | 1 | Menyusun test plan, memantau jadwal dan risiko, mengelola defect, menyusun laporan akhir, memimpin UAT |
-| Test Engineer | 2 | Mendesain dan mengeksekusi test case black-box, menyusun RTM, melaporkan defect, retest |
-| Automation Engineer | 2 | Unit test Jest, koleksi Postman/Newman, pipeline CI, skrip k6 |
-
-Pembagian nama anggota ada di `docs/07-lampiran-administrasi.md`.
+Saya mengerjakan pengujian ini sendiri: perencanaan, desain dan eksekusi test, otomasi, pelaporan defect, dan laporan akhir. UAT dijalankan oleh 10 responden di luar saya.
 
 ## 7. Jadwal (4 Minggu)
 
-| Minggu | Fase STLC | Kegiatan | Deliverable | PIC |
-|--------|-----------|----------|-------------|-----|
-| 1 | Analisis requirement dan perencanaan | Review requirement, analisis risiko, test plan, setup repo dan CI kosong | `01-test-plan.md`, daftar requirement | Test Lead |
-| 2 | Desain test | 40 test case black-box, RTM, unit test + CFG, koleksi Postman | `02-...`, `whitebox-analysis.md`, `postman/` | Test Engineer, Automation Engineer |
-| 3 | Eksekusi | Eksekusi manual, Newman, Jest, k6; pelaporan defect | `03-defect-report-metrics.md`, laporan Newman/coverage | Seluruh tim |
-| 4 | Penutupan | Retest, UAT dan SUS, metrik, slide demo, lampiran | `04-...`, `06-...`, `07-...` | Test Lead |
+| Minggu | Fase STLC | Kegiatan | Deliverable |
+|--------|-----------|----------|-------------|
+| 1 | Analisis requirement dan perencanaan | Review requirement, analisis risiko, test plan, setup repo dan CI kosong | `01-test-plan.md`, daftar requirement |
+| 2 | Desain test | 40 test case black-box, RTM, unit test + CFG, koleksi Postman | `02-...`, `whitebox-analysis.md`, `postman/` |
+| 3 | Eksekusi | Eksekusi manual, Newman, Jest, k6; pelaporan defect | `03-defect-report-metrics.md`, laporan Newman/coverage |
+| 4 | Penutupan | Retest, UAT dan SUS, metrik, slide demo, lampiran | `04-...`, `06-...`, `07-...` |
 
 Milestone: M1 akhir minggu 1 (plan disetujui), M2 akhir minggu 2 (test siap), M3 akhir minggu 3 (eksekusi selesai), M4 akhir minggu 4 (sign-off).
 
 ## 8. Deliverable Pengujian
 
-Test plan, test case dan RTM, skrip otomasi, laporan coverage dan Newman, defect report, metrik kualitas, berita acara UAT, hasil SUS, slide demo.
+Test plan, test case dan RTM, skrip otomasi, laporan coverage dan Newman, defect report, metrik kualitas, berita acara UAT, hasil SUS, dan slide demo.
 
 ## 9. Metrik
 
-Pass Rate, Defect Density, Defect per Severity, Mean Response Time, coverage (rumus dan hasil di `docs/03-defect-report-metrics.md`).
+Pass Rate, Defect Density, Defect per Severity, Mean Response Time, dan coverage. Rumus dan hasilnya ada di `docs/03-defect-report-metrics.md`.
 
 ## 10. Persetujuan
 
 | Peran | Nama | Tanda Tangan | Tanggal |
 |-------|------|--------------|---------|
-| Test Lead | | | |
-| Product Owner | | | |
+| Penyusun | M. Fachmi Putra Taufani | | |
+| Dosen / pembimbing | | | |
 
 ## 11. Status terhadap Exit Criteria (per 2026-12-01)
 

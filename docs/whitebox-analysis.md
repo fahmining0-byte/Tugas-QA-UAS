@@ -1,15 +1,11 @@
 # White-Box Analysis: Control Flow Graph & Cyclomatic Complexity
 
-<!-- ringkasan-angka:start -->
-> **Angka acuan proyek (build setelah perbaikan, 2026-12-01):** 35 unit test Jest, coverage 100% · Newman 44 request dan 129 assertion, 0 gagal · 40 test case black-box, pass rate 100% (baseline sebelum perbaikan 80%) · 7 defect, seluruhnya Closed · Cyclomatic Complexity: `validateRegistration` V(G)=8, `validateProduct` V(G)=12 (11 feasible path), `calculateOrderTotal` V(G)=10
-<!-- ringkasan-angka:end -->
-
 Objek: `src/services/businessLogic.js`. Pengujian: `tests/businessLogic.test.js` (35 unit test).
 
 ## Metode
 
 - Setiap kondisi atomik (`||` dan `&&` dipisah) menjadi satu node keputusan (predicate, P), sehingga graf mencerminkan short-circuit evaluation.
-- **V(G) = E - N + 2** (E = edge, N = node) dan **V(G) = P + 1**. Keduanya harus sama (cross-check).
+- V(G) = E - N + 2 (E = edge, N = node) dan V(G) = P + 1. Keduanya harus sama (cross-check).
 - Default parameter (`= {}`, `= false`, `= 0`) tidak dihitung sebagai predicate pada CFG, tetapi tetap dihitung sebagai branch oleh Istanbul dan sudah ditutup oleh test.
 - Edge berlabel `T` / `F` = hasil predicate benar / salah. `throw` dianggap menuju node exit.
 
@@ -58,14 +54,14 @@ flowchart TD
     N12 --> N13
 ```
 
-**Perhitungan manual**
+Perhitungan manual
 
 - N = 13, E = 19 (N1:1, N2:2, N3:2, N4:1, N5:2, N6:2, N7:1, N8:2, N9:2, N10:1, N11:2, N12:1)
-- V(G) = E - N + 2 = 19 - 13 + 2 = **8**
-- Cross-check: P = 7 (P1..P7), V(G) = 7 + 1 = **8** (terverifikasi)
-- Jumlah region tertutup pada graf = 7, ditambah region luar = **8** (terverifikasi)
+- V(G) = E - N + 2 = 19 - 13 + 2 = 8
+- Cross-check: P = 7 (P1..P7), V(G) = 7 + 1 = 8 (terverifikasi)
+- Jumlah region tertutup pada graf = 7, ditambah region luar = 8 (terverifikasi)
 
-**Basis path (8 jalur independen)**
+Basis path (8 jalur independen)
 
 | # | Jalur | Predicate yang di-flip | Contoh test (tests/businessLogic.test.js) |
 |---|-------|------------------------|------------------------------------------|
@@ -137,15 +133,15 @@ flowchart TD
     N15 --> N16
 ```
 
-**Perhitungan manual**
+Perhitungan manual
 
 - N = 16, E = 26 (N1:1, N2:2, N3:2, N4:2, N5:2, N6:1, N7:2, N8:2, N9:2, N10:2, N11:1, N12:2, N13:2, N14:2, N15:1)
-- V(G) = 26 - 16 + 2 = **12**
-- Cross-check: P = 11, V(G) = 11 + 1 = **12** (terverifikasi)
+- V(G) = 26 - 16 + 2 = 12
+- Cross-check: P = 11, V(G) = 11 + 1 = 12 (terverifikasi)
 
-**Basis path**
+Basis path
 
-V(G) = 12 secara struktural, tetapi P1 dan P5 sama-sama bergantung pada `isUpdate` (predicate berkorelasi), sehingga satu jalur struktural tidak feasible. Jalur independen yang **dapat dieksekusi = 11**.
+V(G) = 12 secara struktural, tetapi P1 dan P5 sama-sama bergantung pada `isUpdate` (predicate berkorelasi), sehingga satu jalur struktural tidak feasible. Jalur independen yang dapat dieksekusi = 11.
 
 | # | Jalur | Predicate yang di-flip | Test |
 |---|-------|------------------------|------|
@@ -160,7 +156,7 @@ V(G) = 12 secara struktural, tetapi P1 dan P5 sama-sama bergantung pada `isUpdat
 | 9 | 1-2-3-7-8-12-16 | P1 = F, P2 = F, P5 = F, P6 = F (update tanpa field) | "update tanpa field apa pun = valid" |
 | 10 | 1-2-3-4-5-7-8-12-16 | P2 = T (update dengan name) | "update dengan name valid diterima" |
 | 11 | 1-2-3-7-8-9-10-12-16 | P6 = T (update dengan price) | "update dengan harga valid diterima" |
-| - | (struktural ke-12) | P5 = F saat P1 = T | **infeasible**: P5 dan P1 sama-sama `!isUpdate` |
+| - | (struktural ke-12) | P5 = F saat P1 = T | infeasible: P5 dan P1 sama-sama `!isUpdate` |
 
 Seluruh edge graf tercakup (branch coverage 100%).
 
@@ -227,13 +223,13 @@ flowchart TD
     N19 --> N20
 ```
 
-**Perhitungan manual**
+Perhitungan manual
 
 - N = 20, E = 28 (N1:1, N2:2, N3:2, N4:1, N5:2, N6:2, N7:2, N8:1, N9:1, N10:2, N11:2, N12:2, N13:1, N14:1, N15:1, N16:2, N17:1, N18:1, N19:1)
-- V(G) = 28 - 20 + 2 = **10**
-- Cross-check: P = 9 (P1..P9), V(G) = 9 + 1 = **10** (terverifikasi)
+- V(G) = 28 - 20 + 2 = 10
+- Cross-check: P = 9 (P1..P9), V(G) = 9 + 1 = 10 (terverifikasi)
 
-**Basis path (10 jalur independen)**
+Basis path (10 jalur independen)
 
 | # | Jalur | Skenario | Test |
 |---|-------|----------|------|
@@ -256,10 +252,10 @@ flowchart TD
 
 | Fungsi | N | E | P | V(G) | Risiko (SEI) | Basis path | Test yang mencakup |
 |--------|---|---|---|------|--------------|------------|--------------------|
-| `validateRegistration` | 13 | 19 | 7 | **8** | Sederhana | 8 | 10 |
-| `validateProduct` | 16 | 26 | 11 | **12** | Sedang | 12 struktural / 11 feasible | 14 |
-| `calculateOrderTotal` | 20 | 28 | 9 | **10** | Sederhana (batas atas) | 10 | 11 |
-| **Total** | | | | | | **30 struktural / 29 feasible** | **35** |
+| `validateRegistration` | 13 | 19 | 7 | 8 | Sederhana | 8 | 10 |
+| `validateProduct` | 16 | 26 | 11 | 12 | Sedang | 12 struktural / 11 feasible | 14 |
+| `calculateOrderTotal` | 20 | 28 | 9 | 10 | Sederhana (batas atas) | 10 | 11 |
+| Total | | | | | | 30 struktural / 29 feasible | 35 |
 
 Interpretasi V(G): 1-10 sederhana, 11-20 sedang, 21-50 kompleks, >50 tidak dapat diuji. Perbaikan bug menambah validasi sehingga `validateProduct` naik ke kategori sedang (V(G) 10 → 12) dan `calculateOrderTotal` dari 7 → 10; minimum jumlah test per fungsi = V(G) tetap terpenuhi oleh 35 test.
 

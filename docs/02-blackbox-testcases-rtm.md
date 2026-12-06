@@ -1,12 +1,8 @@
 # Black-Box Test Case dan Requirement Traceability Matrix
 
-<!-- ringkasan-angka:start -->
-> **Angka acuan proyek (build setelah perbaikan, 2026-12-01):** 35 unit test Jest, coverage 100% · Newman 44 request dan 129 assertion, 0 gagal · 40 test case black-box, pass rate 100% (baseline sebelum perbaikan 80%) · 7 defect, seluruhnya Closed · Cyclomatic Complexity: `validateRegistration` V(G)=8, `validateProduct` V(G)=12 (11 feasible path), `calculateOrderTotal` V(G)=10
-<!-- ringkasan-angka:end -->
+Teknik yang saya pakai: EP (Equivalence Partitioning), BVA (Boundary Value Analysis), dan DT (Decision Table).
 
-Teknik: **EP** (Equivalence Partitioning), **BVA** (Boundary Value Analysis), **DT** (Decision Table).
-Actual Result diisi sesuai kondisi kode saat ini, yaitu **setelah** ke-7 bug diperbaiki (eksekusi ulang 2026-12-01 terhadap `npm start`, diverifikasi dengan Newman dan unit test). Hasil sebelum perbaikan dicatat dalam tanda kurung sebagai riwayat. Status ditulis di awal kolom: Lulus atau Gagal.
-Kolom Severity = dampak jika test gagal / jika perilaku tidak sesuai (Critical, Major, Minor).
+Kolom Actual Result berisi hasil eksekusi ulang pada 1 Desember 2026, setelah ketujuh bug diperbaiki. Saya menjalankannya terhadap `npm start` lalu mencocokkannya dengan Newman dan unit test. Status (Lulus atau Gagal) ada di awal kolom. Kalau test itu gagal sebelum perbaikan, hasil lamanya saya tulis dalam tanda kurung. Kolom Severity menunjukkan dampaknya bila test gagal: Critical, Major, atau Minor.
 
 ## 1. Daftar Requirement
 
@@ -30,17 +26,17 @@ Kolom Severity = dampak jika test gagal / jika perilaku tidak sesuai (Critical, 
 
 ## 2. Decision Table
 
-**DT-1 Login** (kondisi: email terdaftar, password benar, field lengkap)
+DT-1 Login (kondisi: email terdaftar, password benar, field lengkap)
 
 | Aturan | R1 | R2 | R3 | R4 |
 |--------|----|----|----|----|
 | Field lengkap | Y | Y | Y | N |
 | Email terdaftar | Y | Y | N | - |
 | Password benar | Y | N | - | - |
-| **Aksi** | 200 + JWT | 401 | 401 | 400 |
+| Aksi | 200 + JWT | 401 | 401 | 400 |
 | Test case | TC-AUTH-09 | TC-AUTH-10 | TC-AUTH-11 | TC-AUTH-12 |
 
-**DT-2 Create Order** (kondisi: token valid, produk ada, quantity valid, stok cukup)
+DT-2 Create Order (kondisi: token valid, produk ada, quantity valid, stok cukup)
 
 | Aturan | R1 | R2 | R3 | R4 | R5 |
 |--------|----|----|----|----|----|
@@ -48,26 +44,26 @@ Kolom Severity = dampak jika test gagal / jika perilaku tidak sesuai (Critical, 
 | Produk ada | Y | - | N | Y | Y |
 | Quantity valid | Y | - | - | N | Y |
 | Stok cukup | Y | - | - | - | N |
-| **Aksi** | 201 | 401 | 404 | 400 | 409 |
+| Aksi | 201 | 401 | 404 | 400 | 409 |
 | Test case | TC-ORD-01 | TC-ORD-10 | TC-ORD-11 | TC-ORD-09 | TC-ORD-08 |
 
-**DT-3 Cancel Order** (kondisi: order ada, pemilik, status CREATED)
+DT-3 Cancel Order (kondisi: order ada, pemilik, status CREATED)
 
 | Aturan | R1 | R2 | R3 | R4 |
 |--------|----|----|----|----|
 | Order ada | Y | Y | Y | N |
 | Pemilik | Y | Y | N | - |
 | Status CREATED | Y | N | - | - |
-| **Aksi** | 200 + stok kembali | 409 | 403 | 404 |
+| Aksi | 200 + stok kembali | 409 | 403 | 404 |
 | Test case | TC-ORD-12 | TC-ORD-13 | TC-ORD-14 | (di Postman) |
 
-**DT-4 Delete Product** (kondisi: token valid, produk ada)
+DT-4 Delete Product (kondisi: token valid, produk ada)
 
 | Aturan | R1 | R2 | R3 |
 |--------|----|----|----|
 | Token valid | Y | Y | N |
 | Produk ada | Y | N | Y |
-| **Aksi** | 200 | 404 | 401 |
+| Aksi | 200 | 404 | 401 |
 | Test case | TC-PROD-13 | TC-PROD-14 | TC-PROD-12 |
 
 ## 3. Test Case (40)
@@ -138,11 +134,11 @@ Pre-condition umum: pengguna login. Contoh produk P-A harga 100.000 stok 10 (kec
 | Auth | 12 | 11 | 12 | BUG-001 |
 | Products | 14 | 11 | 14 | BUG-002, BUG-005, BUG-007 |
 | Orders | 14 | 10 | 14 | BUG-003, BUG-004 (2 TC), BUG-006 |
-| **Total** | **40** | **32** | **40** | 7 defect unik |
+| Total | 40 | 32 | 40 | 7 defect unik |
 
 Komposisi teknik (TC berteknik ganda dihitung pada teknik pertama di kolom Teknik): EP 10, BVA 13, DT 17 (total 40).
 
-Catatan otomasi: sebagian besar skenario di atas diotomasi pada `postman/collection.json` (termasuk skenario register data-driven di `postman/testdata.csv`); skenario BVA lain dan verifikasi stok dieksekusi manual/unit test sesuai Test Plan.
+Sebagian besar skenario sudah diotomasi di `postman/collection.json`, termasuk register data-driven dari `postman/testdata.csv`. Sisa skenario BVA dan verifikasi stok saya jalankan manual atau lewat unit test.
 
 ## 4. Requirement Traceability Matrix (RTM)
 
@@ -164,6 +160,4 @@ Catatan otomasi: sebagian besar skenario di atas diotomasi pada `postman/collect
 | NFR-01 | Seluruh TC (diukur lewat assertion response time < 500 ms pada setiap request Newman) | 40 | Lulus (rata-rata 4,1 ms, maks 32 ms) |
 | NFR-02 | TC-PROD-03, TC-PROD-12, TC-ORD-10 | 3 | Lulus (BUG-007 Closed) |
 
-**Cakupan requirement**: 15 dari 15 requirement (100%) memiliki minimal 1 test case. Requirement berstatus Lulus setelah perbaikan: 15 dari 15 (100%); sebelum perbaikan 7 dari 15 (46,7%).
-
-**Cakupan balik**: setiap TC pada bagian 3 muncul minimal sekali di RTM (40 dari 40 TC tertaut).
+Ke-15 requirement (100%) punya minimal satu test case, dan 40 dari 40 TC tertaut ke requirement. Setelah perbaikan 15 dari 15 requirement berstatus Lulus. Sebelum perbaikan baru 7 dari 15 (46,7%).

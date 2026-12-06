@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Pengemasan deliverable final -> output/UAS-PDV-Kelompok01/
+ * Pengemasan deliverable final -> output/UAS-PDV-4523215003/
  *   01-Test-Report-Lengkap.pdf / .docx   (gabungan docs, diagram Mermaid dirender jadi PNG)
  *   02-TestCases-RTM-Defects.xlsx
  *   03-Slide-Demo-Presentasi.pptx
@@ -28,9 +28,16 @@ const PptxGenJS = require('pptxgenjs');
 const HTMLtoDOCX = require('html-to-docx');
 
 const ROOT = path.join(__dirname, '..');
+function loadIdentitasNpm() {
+  try {
+    return String(JSON.parse(fs.readFileSync(path.join(ROOT, 'identitas.json'), 'utf8')).npm || '').trim() || 'NPM';
+  } catch (e) {
+    return 'NPM';
+  }
+}
 const DOCS = path.join(ROOT, 'docs');
 const SHOTS = path.join(DOCS, 'screenshots');
-const OUT = path.join(ROOT, 'output', 'UAS-PDV-Kelompok01');
+const OUT = path.join(ROOT, 'output', `UAS-PDV-${loadIdentitasNpm()}`);
 const BUILD = path.join(ROOT, 'output', '.build');
 
 // Sumber tunggal angka acuan untuk bagian yang dibangkitkan (Bab VII, dashboard, slide).
@@ -111,6 +118,22 @@ function pngSize(file) {
   const b = fs.readFileSync(file);
   return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
 }
+
+// Potong sebagian PNG (di memori / file build); file sumber tidak diubah.
+function cropPng(file, c, outFile) {
+  const src = PNG.sync.read(fs.readFileSync(file));
+  const dst = new PNG({ width: c.w, height: c.h });
+  PNG.bitblt(src, dst, c.x, c.y, c.w, c.h, 0, 0);
+  const buf = PNG.sync.write(dst);
+  if (outFile) { fs.mkdirSync(path.dirname(outFile), { recursive: true }); fs.writeFileSync(outFile, buf); }
+  return buf;
+}
+
+// Screenshot 06 berisi dua panel dalam satu kanvas lebar; ditampilkan sebagai dua potongan agar terbaca.
+const UAT_CROPS = {
+  left: { x: 0, y: 20, w: 842, h: 785 },
+  form: { x: 865, y: 450, w: 800, h: 322 },
+};
 
 function renderMermaid(codeRaw, chromePath) {
   // Untuk cetak: node keputusan {..} dibuat hexagon {{..}} agar graf jauh lebih pendek dan teks terbaca (sumber .md tidak berubah)
@@ -252,8 +275,8 @@ function makeMarked(tableFontPt) {
       postprocess(html) {
         return html
           .replace(/<table>([\s\S]*?)<\/table>/g, (m, inner) => `<table border="1" cellspacing="0" cellpadding="3" style="border-collapse:collapse;table-layout:fixed;width:100%;margin:6px 0 10px">${colgroupFor(inner)}${inner}</table>`)
-          .replace(/<th([^>]*)>/g, `<th$1 style="background:#1F2A44;color:#ffffff;border:1px solid #1F2A44;font-size:${tableFontPt}pt;text-align:left;vertical-align:top">`)
-          .replace(/<td(?![^>]*figcell)([^>]*)>/g, `<td$1 style="border:1px solid #9AA3B2;font-size:${tableFontPt}pt;vertical-align:top">`)
+          .replace(/<th([^>]*)>/g, `<th$1 style="background:#e6e6e6;color:#111111;border:1px solid #888888;font-size:${tableFontPt}pt;text-align:left;vertical-align:top">`)
+          .replace(/<td(?![^>]*figcell)([^>]*)>/g, `<td$1 style="border:1px solid #aaaaaa;font-size:${tableFontPt}pt;vertical-align:top">`)
           .replace(/<input[^>]*checked[^>]*>/g, '&#9745; ')
           .replace(/<input[^>]*>/g, '&#9744; ');
       },
@@ -282,26 +305,21 @@ function chapterBodies(chromePath) {
     { id: 'Bab VII', title: 'Kesimpulan dan Rekomendasi', generated: true },
     {
       id: 'Lampiran A',
-      title: 'Lampiran Administrasi',
+      title: 'Administrasi dan Daftar Artefak',
       file: '07-lampiran-administrasi.md',
-      fix: (md) => {
-        md = md.replace('## A. Lampiran Penggunaan Alat Bantu AI', '## A.1 Penggunaan Alat Bantu AI').replace('## B. Lembar Kontribusi Anggota Tim', '## A.2 Lembar Kontribusi Anggota Tim');
-        const gen = contributionTableMd();
-        return gen ? md.replace(/\| No \| Nama Anggota[^\n]*\n(?:\|[^\n]*\n?)*?\|[^\n]*\*\*Total\*\*[^\n]*\n?/, () => gen) : md;
-      },
+      withArtifacts: true,
     },
     { id: 'Lampiran B', title: 'Bukti Eksekusi', screenshots: true },
-    { id: 'Lampiran C', title: 'Daftar Artefak Repositori', artifacts: true },
   ];
 
   return chapters.map((c) => {
     let md;
     if (c.generated) md = conclusionMd();
     else if (c.screenshots) md = screenshotsMd();
-    else if (c.artifacts) md = artifactsMd();
     else {
       md = stripH1(stripBanner(read(c.file)));
       if (c.fix) md = c.fix(md);
+      if (c.withArtifacts) md += '\n\n## A.3 Daftar Artefak Repositori\n\n' + artifactsMd();
       md = replaceMermaid(md, chromePath);
     }
     const body = makeMarked(tableFont()).parse(md);
@@ -322,16 +340,16 @@ function conclusionMd() {
 | Black-box | ${m.testCases} test case; pass rate baseline 80% (32/40), setelah perbaikan 100% (40/40) |
 | White-box | V(G): validateRegistration ${m.vg.validateRegistration}, validateProduct ${m.vg.validateProduct} (${m.feasibleValidateProduct} feasible path), calculateOrderTotal ${m.vg.calculateOrderTotal} |
 | Defect | ${m.defects} defect ditemukan (2 Critical, 4 Major, 1 Minor); seluruhnya Closed setelah retest |
-| Performa (k6) | Skrip dan threshold tersedia; angka beban dihasilkan saat \`npm run perf\` dijalankan |
+| Performa (k6) | Skrip dan threshold sudah ada, tetapi belum dijalankan (k6 belum terpasang), jadi belum ada angka beban |
 | UAT dan SUS | UAT jarak jauh 1 - 2 Desember 2026: 10/10 responden lulus seluruh 10 skenario, disahkan lewat konfirmasi digital. SUS akhir 68,4 (Grade C) dari 8 responden valid; skor mentah 10 responden 64,75 |
 
 ## 7.2 Kesimpulan
 
-1. Seluruh requirement fungsional dan non-fungsional yang dipetakan pada RTM (15 dari 15) memiliki test case, dan seluruhnya lulus setelah perbaikan.
-2. Pendekatan berlapis (white-box, black-box, API automation, CI/CD) menemukan ketujuh defect yang ditanam. Defect validasi batas dan kontrol akses paling banyak ditemukan lewat BVA dan Decision Table, bukan lewat unit test yang hanya berfokus pada jalur normal.
-3. Coverage 100% tidak sama dengan bebas defect: pada build awal coverage sudah 100% sementara tujuh defect masih ada. Kualitas test (assertion pada batas dan efek lintas-fitur) lebih menentukan daripada angka coverage.
-4. Pipeline CI memberi umpan balik otomatis pada setiap push, ditunjukkan oleh Run #1 yang gagal pada pengujian regresi validasi stok (BUG-002), yang kemudian diperbaiki dan diverifikasi ulang pada Run #2.
-5. Seluruh exit criteria pada Test Plan terpenuhi, termasuk UAT (10/10 responden lulus) dan SUS (68,4 >= 68). Skor SUS hanya sedikit di atas ambang, sehingga kegunaan antarmuka bantu dinilai memadai dan masih dapat ditingkatkan.
+1. Ke-15 requirement di RTM (fungsional dan non-fungsional) masing-masing punya test case, dan semuanya lulus setelah perbaikan.
+2. Ketujuh defect yang ditanam ditemukan lewat kombinasi white-box, black-box, API automation, dan CI/CD. Defect validasi batas dan kontrol akses justru lebih banyak ketahuan lewat BVA dan Decision Table, karena unit test awal hanya menguji jalur normal.
+3. Coverage akhir tercatat 100% dari 35 unit test. Coverage hanya menunjukkan baris mana yang dijalankan; defect lolos karena assertion tidak memeriksa nilai batas dan efek antar fitur.
+4. Pipeline CI memberi umpan balik otomatis di setiap push. Run #1 gagal pada pengujian regresi validasi stok (BUG-002), lalu setelah diperbaiki Run #2 lulus.
+5. Semua exit criteria di Test Plan terpenuhi, termasuk UAT (10/10 responden lulus) dan SUS (68,4 >= 68). Skor SUS hanya sedikit di atas ambang, jadi antarmuka bantunya cukup memadai tetapi masih bisa diperbaiki.
 
 ## 7.3 Rekomendasi
 
@@ -348,15 +366,26 @@ function conclusionMd() {
 
 function screenshotsMd() {
   const parts = [];
+  const fig = (buf, w, h, maxW, maxH, caption) => {
+    const k = Math.min(maxW / w, maxH / h, 1.4);
+    const src = `data:image/png;base64,${buf.toString('base64')}`;
+    return `<div class="fig"><img src="${src}" width="${Math.round(w * k)}" height="${Math.round(h * k)}" alt="${esc(caption)}"/><p class="cap">${esc(caption)}</p></div>`;
+  };
   for (const [file, caption] of SCREENSHOTS) {
     const p = path.join(SHOTS, file);
     if (!fs.existsSync(p)) {
       log(`screenshot belum ada, dilewati: docs/screenshots/${file}`);
       continue;
     }
-    const src = `data:image/png;base64,${fs.readFileSync(p).toString('base64')}`;
+    if (file === '06-uat-evidence.png') {
+      const { left, form } = UAT_CROPS;
+      parts.push(fig(cropPng(p, form), form.w, form.h, 670, 330, `${file} (panel kanan): tabel jawaban Google Form, 10 responden (Form Responses 1)`));
+      parts.push(fig(cropPng(p, left), left.w, left.h, 520, 470, `${file} (panel kiri): sesi UAT pelaksana, Panduan UAT 10/10 dan Log API`));
+      continue;
+    }
     const { w, h } = pngSize(p);
     const k = Math.min(670 / w, 320 / h, 1);
+    const src = `data:image/png;base64,${fs.readFileSync(p).toString('base64')}`;
     parts.push(`<div class="fig"><img src="${src}" width="${Math.round(w * k)}" height="${Math.round(h * k)}" alt="${esc(caption)}"/><p class="cap">${esc(file)}: ${esc(caption)}</p></div>`);
   }
   if (!parts.length) {
@@ -380,83 +409,19 @@ function artifactsMd() {
 | Laporan Newman | \`reports/newman-report.html\` |`;
 }
 
-// Data anggota dibaca dari team.json di akar proyek (maksimal 5 anggota). Bila team.json tidak ada,
-// rusak, atau daftar "anggota" kosong, dipakai tabel "Lembar Kontribusi" di docs/07 sebagai cadangan.
-// Bila semua nama masih kosong, sampul menampilkan garis kosong sebanyak objek anggota.
-const MAX_TEAM = 5;
-
-function loadTeam() {
-  const str = (v) => (v == null ? '' : String(v).trim());
-  const pct = (v) => {
-    const n = Number(String(v == null ? '' : v).replace('%', '').replace(',', '.').trim());
-    return v === '' || v == null || Number.isNaN(n) ? null : n;
-  };
-  let team = null;
-  const file = path.join(ROOT, 'team.json');
-  if (fs.existsSync(file)) {
-    try {
-      const j = JSON.parse(fs.readFileSync(file, 'utf8'));
-      if (Array.isArray(j.anggota) && j.anggota.length) {
-        if (j.anggota.length > MAX_TEAM) console.warn(`[package] PERINGATAN: team.json berisi ${j.anggota.length} anggota, hanya ${MAX_TEAM} yang dipakai`);
-        team = {
-          source: 'team.json',
-          kelompok: str(j.kelompok),
-          list: j.anggota.slice(0, MAX_TEAM).map((m) => ({
-            nama: str(m.nama), nim: str(m.nim), peran: str(m.peran), tugas: str(m.tugas), kontribusi: pct(m.kontribusi), tandaTangan: str(m.tandaTangan),
-          })),
-        };
-      }
-    } catch (e) {
-      console.warn(`[package] PERINGATAN: team.json tidak dapat dibaca (${e.message}); memakai docs/07`);
-    }
-  }
-  if (!team) {
-    let rows = [];
-    try {
-      const tb = tablesOf(stripBanner(read('07-lampiran-administrasi.md'))).find((x) => x.header[1] === 'Nama Anggota');
-      rows = tb ? tb.rows.filter((r) => /^\d+$/.test(r[0])) : [];
-    } catch (e) {
-      rows = [];
-    }
-    const list = (rows.length ? rows : Array.from({ length: MAX_TEAM }, () => [])).slice(0, MAX_TEAM).map((r) => ({
-      nama: str(r[1]), nim: str(r[2]), peran: str(r[3]), tugas: str(r[4]), kontribusi: pct(r[5]), tandaTangan: str(r[6]),
-    }));
-    team = { source: 'docs/07', kelompok: '', list };
-  }
-  const given = team.list.filter((m) => m.kontribusi != null);
-  const total = given.reduce((s, m) => s + m.kontribusi, 0);
-  if (given.length && Math.abs(total - 100) > 0.001) console.warn(`[package] PERINGATAN: total kontribusi ${total}% (harus 100%)`);
-  team.total = total;
-  team.hasNames = team.list.some((m) => m.nama);
-  return team;
+// Identitas penyusun dibaca dari identitas.json di akar proyek (nama dan NPM).
+function loadIdentitas() {
+  const file = path.join(ROOT, 'identitas.json');
+  if (!fs.existsSync(file)) throw new Error('identitas.json tidak ditemukan di akar proyek (isi nama dan npm).');
+  const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const nama = String(j.nama || '').trim();
+  const npm = String(j.npm || '').trim();
+  if (!nama || !npm) throw new Error('identitas.json: field "nama" dan "npm" wajib diisi.');
+  return { nama, npm };
 }
 
-function memberLines() {
-  const blank = '______________________';
-  const team = loadTeam();
-  if (!team.hasNames) return team.list.map((_, i) => `${i + 1}. ${blank}`);
-  return team.list
-    .filter((m) => m.nama)
-    .map((m, i) => `${i + 1}. ${esc(m.nama)}${m.nim ? ` (${esc(m.nim)})` : ''}`);
-}
-
-// Tabel Lembar Kontribusi (markdown) dibuat dari team.json; dipakai di PDF dan DOCX.
-function contributionTableMd() {
-  const team = loadTeam();
-  if (team.source !== 'team.json') return null;
-  const cell = (v) => String(v || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
-  const withTugas = team.list.some((m) => m.tugas);
-  const fmt = (n) => (n == null ? '' : `${String(n).replace('.', ',')}%`);
-  const head = ['No', 'Nama Anggota', 'NIM / ID', 'Peran'].concat(withTugas ? ['Rincian Tugas'] : [], ['Kontribusi (%)', 'Tanda Tangan']);
-  const lines = [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`];
-  team.list.forEach((m, i) => {
-    const row = [String(i + 1), cell(m.nama), cell(m.nim), cell(m.peran)].concat(withTugas ? [cell(m.tugas)] : [], [fmt(m.kontribusi), cell(m.tandaTangan)]);
-    lines.push(`| ${row.join(' | ')} |`);
-  });
-  const tot = ['', '**Total**', '', ''].concat(withTugas ? [''] : [], [`**${fmt(team.total)}**`, '']);
-  lines.push(`| ${tot.join(' | ')} |`);
-  return lines.join('\n') + '\n';
-}
+const ID = loadIdentitas();
+const idShort = `${ID.nama} (${ID.npm})`;
 
 // ----------------------------------------------------------------------------- cover, toc, css
 function coverHtml() {
@@ -466,12 +431,12 @@ function coverHtml() {
     <h1 class="cover-title">Laporan Pengujian Perangkat Lunak</h1>
     <div class="cover-sub">RetailFlow API</div>
     <div class="cover-line"></div>
-    <div class="cover-desc">Siklus Software Testing Life Cycle terintegrasi: Test Plan, Black-Box, White-Box, API Automation, CI/CD, Performance, UAT dan SUS</div>
+    <div class="cover-desc">Siklus Software Testing Life Cycle: Test Plan, Black-Box, White-Box, API Automation, CI/CD, Performance, UAT dan SUS</div>
   </div>
   <div class="cover-bottom">
     <table class="cover-table">
-      <tr><td>Kelompok</td><td>01</td></tr>
-      <tr><td>Anggota</td><td>${memberLines().join('<br/>')}</td></tr>
+      <tr><td>Nama</td><td>${esc(ID.nama)}</td></tr>
+      <tr><td>NPM</td><td>${esc(ID.npm)}</td></tr>
       <tr><td>Tanggal</td><td>${METRICS.date}</td></tr>
       <tr><td>Versi</td><td>1.0</td></tr>
     </table>
@@ -495,48 +460,47 @@ const CSS = `
 @page { size: A4 portrait; margin: 18mm 15mm; }
 @page :first { margin: 0; }
 * { box-sizing: border-box; }
-body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.1pt; line-height: 1.36; color: #1b2230; margin: 0; }
+body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 9.1pt; line-height: 1.4; color: #1a1a1a; margin: 0; }
 section { break-before: page; }
 .cover, .toc { break-before: auto; }
-h1 { font-size: 19pt; color: #1F2A44; border-bottom: 2.5px solid #0E9F8E; padding-bottom: 5px; margin: 0 0 12px; break-after: avoid; }
-h2 { font-size: 12.5pt; color: #1F2A44; margin: 12px 0 5px; break-after: avoid; }
-h3 { font-size: 10.4pt; color: #0b6e63; margin: 9px 0 3px; break-after: avoid; }
+h1 { font-size: 19pt; color: #2F4B6E; border-bottom: 1px solid #2F4B6E; padding-bottom: 5px; margin: 0 0 12px; break-after: avoid; }
+h2 { font-size: 12.5pt; color: #111; margin: 12px 0 5px; break-after: avoid; }
+h3 { font-size: 10.4pt; color: #333; margin: 9px 0 3px; break-after: avoid; }
 h4 { font-size: 10pt; margin: 8px 0 3px; break-after: avoid; }
 p { margin: 3px 0 5px; }
 ul, ol { margin: 4px 0 8px; padding-left: 20px; }
 li { margin: 1.5px 0; }
-code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.3pt; background: #eef1f6; padding: 0 3px; border-radius: 3px; }
-pre { background: #f3f5f9; border: 1px solid #d5dbe6; border-radius: 4px; padding: 7px 9px; font-size: 7.6pt; line-height: 1.35; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 8.3pt; background: #f1f1f1; padding: 0 3px; border-radius: 2px; }
+pre { background: #f6f6f6; border: 1px solid #d0d0d0; border-radius: 2px; padding: 7px 9px; font-size: 7.6pt; line-height: 1.35; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
 pre code { background: none; padding: 0; font-size: 7.6pt; }
-blockquote { margin: 6px 0; padding: 4px 10px; border-left: 3px solid #0E9F8E; background: #f1faf8; color: #2b3a4a; }
+blockquote { margin: 6px 0; padding: 3px 10px; border-left: 2px solid #999; color: #333; }
 table { page-break-inside: auto; table-layout: fixed; width: 100%; max-width: 100%; }
 td, th { word-wrap: break-word; overflow-wrap: anywhere; word-break: normal; hyphens: auto; }
 tr { break-inside: avoid; }
 thead { display: table-header-group; }
-section tbody tr:nth-child(even) td { background: #f6f8fb; }
 td code, th code { font-size: 0.92em; padding: 0 2px; }
 .fig { text-align: center; break-inside: avoid; margin: 8px 0 12px; }
 .fig img { max-width: 100%; height: auto; }
-.cap { font-size: 8.3pt; color: #4a5568; margin: 3px 0 0; font-style: italic; }
-hr { border: 0; border-top: 1px solid #d5dbe6; margin: 12px 0; }
+.cap { font-size: 8.3pt; color: #555; margin: 3px 0 0; font-style: italic; }
+hr { border: 0; border-top: 1px solid #ccc; margin: 12px 0; }
 /* cover */
-.cover { width: 210mm; height: 297mm; padding: 30mm 22mm 24mm; background: #1F2A44; color: #fff; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
-.badge { display: inline-block; border: 1.5px solid #0E9F8E; color: #6fe0d1; padding: 6px 12px; font-size: 9pt; letter-spacing: 1.5px; }
-.cover-title { font-size: 34pt; line-height: 1.1; color: #fff; border: 0; margin: 0 0 10px; padding: 0; }
-.cover-sub { font-size: 22pt; color: #6fe0d1; font-weight: 600; }
-.cover-line { width: 70px; height: 4px; background: #0E9F8E; margin: 22px 0; }
-.cover-desc { font-size: 11.5pt; color: #cfd8e8; max-width: 140mm; line-height: 1.5; }
+.cover { width: 210mm; height: 297mm; padding: 30mm 22mm 24mm; background: #fff; color: #111; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+.badge { display: inline-block; color: #555; font-size: 9pt; letter-spacing: 1.2px; }
+.cover-title { font-size: 30pt; line-height: 1.15; color: #111; border: 0; margin: 0 0 10px; padding: 0; }
+.cover-sub { font-size: 20pt; color: #2F4B6E; font-weight: 600; }
+.cover-line { width: 60px; height: 2px; background: #2F4B6E; margin: 22px 0; }
+.cover-desc { font-size: 11pt; color: #444; max-width: 140mm; line-height: 1.5; }
 .cover-table { border-collapse: collapse; width: 100%; font-size: 10.5pt; }
-.cover-table td, .cover-table tr td { background: transparent !important; padding: 7px 0; border-top: 1px solid #3a4768; color: #fff; vertical-align: top; }
-.cover-table td:first-child { width: 28mm; color: #9fb0cf; }
+.cover-table td, .cover-table tr td { padding: 7px 0; border-top: 1px solid #ccc; color: #111; vertical-align: top; }
+.cover-table td:first-child { width: 28mm; color: #666; }
 /* toc */
 .toc { break-before: page; break-after: page; padding: 0; }
-.toc-h { border-bottom: 2.5px solid #0E9F8E; }
+.toc-h { border-bottom: 1px solid #2F4B6E; }
 .toc-i { display: flex; align-items: baseline; font-size: 8.6pt; line-height: 1.25; margin: 0.8px 0; }
 .toc-i a { color: inherit; text-decoration: none; }
 .toc-i.l1 { font-weight: 700; margin-top: 4.5px; font-size: 9.2pt; }
 .toc-i.l2 { padding-left: 14px; }
-.toc-i .dots { flex: 1; border-bottom: 1px dotted #9aa3b2; margin: 0 5px; transform: translateY(-3px); }
+.toc-i .dots { flex: 1; border-bottom: 1px dotted #aaa; margin: 0 5px; transform: translateY(-3px); }
 .toc-i .pg { min-width: 18px; text-align: right; }
 `;
 
@@ -577,10 +541,9 @@ async function renderPdfBuffer(browser, html) {
     displayHeaderFooter: true,
     outline: true,
     tagged: true,
-    headerTemplate:
-      '<div style="font-size:7.5px;width:100%;padding:0 14mm;color:#6b7280;display:flex;justify-content:space-between"><span>Laporan Pengujian RetailFlow API</span><span>UAS PDV - Kelompok 01</span></div>',
+    headerTemplate: `<div style="font-size:7.5px;width:100%;padding:0 14mm;color:#666;display:flex;justify-content:space-between"><span>Laporan Pengujian RetailFlow API</span><span>UAS PDV - ${esc(idShort)}</span></div>`,
     footerTemplate:
-      '<div style="font-size:7.5px;width:100%;padding:0 14mm;color:#6b7280;display:flex;justify-content:space-between"><span>Versi 1.0 - ' +
+      '<div style="font-size:7.5px;width:100%;padding:0 14mm;color:#666;display:flex;justify-content:space-between"><span>Versi 1.0 - ' +
       METRICS.date +
       '</span><span>Halaman <span class="pageNumber"></span> dari <span class="totalPages"></span></span></div>',
   });
@@ -613,25 +576,30 @@ async function buildPdf(browser, cover, headings, bodyHtml) {
 
 // ----------------------------------------------------------------------------- DOCX
 async function buildDocx(cover, headings, chapters) {
-  const docCover = `<h1 style="font-size:30pt;color:#1F2A44;border:none">Laporan Pengujian Perangkat Lunak</h1>
-<p style="font-size:20pt;color:#0E9F8E"><b>RetailFlow API</b></p>
+  const docCover = `<h1 style="font-size:28pt;color:#111111;border:none">Laporan Pengujian Perangkat Lunak</h1>
+<p style="font-size:18pt;color:#2F4B6E"><b>RetailFlow API</b></p>
 <p style="font-size:11pt">UAS Pengujian dan Validasi Perangkat Lunak</p>
-<p style="font-size:10.5pt">Siklus Software Testing Life Cycle terintegrasi: Test Plan, Black-Box, White-Box, API Automation, CI/CD, Performance, UAT dan SUS</p>
+<p style="font-size:10.5pt">Siklus Software Testing Life Cycle: Test Plan, Black-Box, White-Box, API Automation, CI/CD, Performance, UAT dan SUS</p>
 <br/><br/><br/>
 <table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;width:100%">
-<tr><td style="width:25%"><b>Kelompok</b></td><td>01</td></tr>
-<tr><td><b>Anggota</b></td><td>${memberLines().join('<br/>')}</td></tr>
+<tr><td style="width:25%"><b>Nama</b></td><td>${esc(ID.nama)}</td></tr>
+<tr><td><b>NPM</b></td><td>${esc(ID.npm)}</td></tr>
 <tr><td><b>Tanggal</b></td><td>${METRICS.date}</td></tr>
 <tr><td><b>Versi</b></td><td>1.0</td></tr></table>
 <div style="page-break-after:always"></div>`;
-  const toc = `<h1 style="color:#1F2A44">Daftar Isi</h1>${tocHtml(headings, null, true).replace(/^<section[^>]*>|<\/section>$/g, '').replace(/<h1[^>]*>.*?<\/h1>/, '')}<div style="page-break-after:always"></div>`;
-  const body = chapters.map((c) => c.html.replace(/^<section[^>]*>|<\/section>$/g, '') + '<div style="page-break-after:always"></div>').join('\n');
+  const toc = `<h1 style="color:#2F4B6E">Daftar Isi</h1>${tocHtml(headings, null, true).replace(/^<section[^>]*>|<\/section>$/g, '').replace(/<h1[^>]*>.*?<\/h1>/, '')}<div style="page-break-after:always"></div>`;
+  // html-to-docx memberi highlight abu-abu pada <code>/<pre>; diganti font monospasi tanpa blok abu.
+  const mono = 'font-family:Consolas,\'Courier New\',monospace';
+  const plainCode = (h) => h
+    .replace(/<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/g, (m, t) => `<p style="${mono};font-size:8pt;margin:4pt 0 6pt">${t.replace(/\n$/, '').replace(/\n/g, '<br/>').replace(/^( +)/gm, (sp) => '&nbsp;'.repeat(sp.length))}</p>`)
+    .replace(/<code[^>]*>([\s\S]*?)<\/code>/g, `<span style="${mono}">$1</span>`);
+  const body = chapters.map((c) => plainCode(c.html.replace(/^<section[^>]*>|<\/section>$/g, '')) + '<div style="page-break-after:always"></div>').join('\n');
   const html = `<!doctype html><html><head><meta charset="utf-8"/><title>Laporan Pengujian RetailFlow API</title></head><body style="font-family:Calibri">${docCover}${toc}${body}</body></html>`;
-  const footer = '<p style="text-align:center;font-size:8pt">Laporan Pengujian RetailFlow API - UAS PDV Kelompok 01</p>';
-  const header = '<p style="text-align:right;font-size:8pt;color:#6b7280">Versi 1.0 - ' + METRICS.date + '</p>';
+  const footer = `<p style="text-align:center;font-size:8pt">Laporan Pengujian RetailFlow API - UAS PDV - ${esc(idShort)}</p>`;
+  const header = '<p style="text-align:right;font-size:8pt;color:#666666">Versi 1.0 - ' + METRICS.date + '</p>';
   const buf = await HTMLtoDOCX(html, header, {
     title: 'Laporan Pengujian RetailFlow API',
-    creator: 'Kelompok 01',
+    creator: ID.nama,
     orientation: 'portrait',
     pageSize: { width: 11906, height: 16838 },
     margins: { top: 1134, right: 1000, bottom: 1134, left: 1000, header: 500, footer: 500, gutter: 0 },
@@ -646,13 +614,13 @@ async function buildDocx(cover, headings, chapters) {
 }
 
 // ----------------------------------------------------------------------------- XLSX
-const THEME = { dark: '1F2A44', teal: '0E9F8E', zebra: 'F6F8FB', border: '9AA3B2', greenBg: 'C6EFCE', greenFg: '006100', redBg: 'FFC7CE', redFg: '9C0006' };
+const THEME = { head: 'E7E6E6', ink: '1A1A1A', border: 'BFBFBF', muted: '666666' };
 
-function styleSheet(ws, widths, statusCols) {
+function styleSheet(ws, widths) {
   const border = { style: 'thin', color: { argb: 'FF' + THEME.border } };
   ws.getRow(1).eachCell((c) => {
-    c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
-    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + THEME.dark } };
+    c.font = { bold: true, color: { argb: 'FF' + THEME.ink }, size: 11 };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + THEME.head } };
     c.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
     c.border = { top: border, left: border, bottom: border, right: border };
   });
@@ -662,7 +630,6 @@ function styleSheet(ws, widths, statusCols) {
     row.eachCell({ includeEmpty: true }, (c) => {
       c.alignment = { vertical: 'top', wrapText: true };
       c.border = { top: border, left: border, bottom: border, right: border };
-      if (n % 2 === 0) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + THEME.zebra } };
     });
   });
   ws.columns.forEach((col, i) => {
@@ -675,22 +642,6 @@ function styleSheet(ws, widths, statusCols) {
   });
   ws.views = [{ state: 'frozen', ySplit: 1 }];
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: ws.columnCount } };
-  addStatusFormats(ws, statusCols);
-}
-
-function addStatusFormats(ws, cols) {
-  const last = ws.rowCount;
-  if (last < 2) return;
-  const rules = [];
-  const mk = (text, bg, fg) => ({
-    type: 'containsText', operator: 'containsText', text,
-    style: { font: { bold: true, color: { argb: 'FF' + fg } }, fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FF' + bg } } },
-  });
-  rules.push(mk('Pass', THEME.greenBg, THEME.greenFg), mk('Closed', THEME.greenBg, THEME.greenFg), mk('Fail', THEME.redBg, THEME.redFg), mk('Open', THEME.redBg, THEME.redFg));
-  for (const col of cols) {
-    const letter = ws.getColumn(col).letter;
-    ws.addConditionalFormatting({ ref: `${letter}2:${letter}${last}`, rules: rules.map((r, i) => ({ ...r, priority: i + 1 })) });
-  }
 }
 
 async function buildXlsx() {
@@ -710,9 +661,9 @@ async function buildXlsx() {
   if (!rtmTable || !defSummary || !defTrack || !rca) throw new Error('Tabel RTM/Defect tidak ditemukan pada docs');
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Kelompok 01';
+  wb.creator = ID.nama;
   wb.created = new Date();
-  const ws = wb.addWorksheet('Summary Dashboard', { properties: { tabColor: { argb: 'FF' + THEME.teal } } }); // sheet pertama
+  const ws = wb.addWorksheet('Summary Dashboard'); // sheet pertama
 
   // ---- test cases
   const tcData = tcRows.map((r) => {
@@ -725,7 +676,7 @@ async function buildXlsx() {
   const wsTc = wb.addWorksheet('40 Black-Box Test Cases');
   wsTc.addRow(['ID', 'Modul', 'Teknik', 'Pre-condition', 'Steps', 'Test Data', 'Expected Result', 'Actual Result (setelah fix)', 'Severity', 'Status Baseline', 'Status Setelah Fix', 'Defect']);
   tcData.forEach((d) => wsTc.addRow([...d.r.slice(0, 7), d.r[7].replace(/^(Lulus|Gagal):\s*/, ''), d.r[8], d.baseline, d.current, d.bug]));
-  styleSheet(wsTc, [12, 11, 22, 26, 26, 30, 36, 44, 10, 14, 16, 11], [10, 11]);
+  styleSheet(wsTc, [12, 11, 22, 26, 26, 30, 36, 44, 10, 14, 16, 11]);
 
   // ---- RTM
   const reqDesc = Object.fromEntries((reqTable ? reqTable.rows : []).map((r) => [r[0], r[1]]));
@@ -735,7 +686,7 @@ async function buildXlsx() {
     const closed = /Closed/.test(r[3]);
     wsRtm.addRow([r[0], reqDesc[r[0]] || '', r[1], Number(r[2]), closed ? 'Fail' : 'Pass', /^Gagal/.test(r[3]) ? 'Fail' : 'Pass', r[3]]);
   });
-  styleSheet(wsRtm, [13, 50, 52, 10, 14, 17, 28], [5, 6]);
+  styleSheet(wsRtm, [13, 50, 52, 10, 14, 17, 28]);
 
   // ---- defect log
   const track = Object.fromEntries(defTrack.rows.map((r) => [r[0], r]));
@@ -747,7 +698,7 @@ async function buildXlsx() {
     const c = cause[r[0]] || [];
     wsDef.addRow([r[0], r[1], r[2], r[3], r[4], 'Open', r[5], r[6], t[1], t[2], t[3], t[4], c[2], c[3], c[4]]);
   });
-  styleSheet(wsDef, [10, 40, 11, 10, 9, 14, 14, 20, 12, 12, 12, 12, 56, 10, 14], [6, 7]);
+  styleSheet(wsDef, [10, 40, 11, 10, 9, 14, 14, 20, 12, 12, 12, 12, 56, 10, 14]);
 
   // ---- dashboard (sheet pertama)
   const sev = {};
@@ -761,48 +712,36 @@ async function buildXlsx() {
 
   ws.mergeCells('A1:E1');
   ws.getCell('A1').value = 'RetailFlow API - Ringkasan Pengujian';
-  ws.getCell('A1').font = { bold: true, size: 18, color: { argb: 'FFFFFFFF' } };
-  ws.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + THEME.dark } };
+  ws.getCell('A1').font = { bold: true, size: 16, color: { argb: 'FF' + THEME.ink } };
   ws.getCell('A1').alignment = { vertical: 'middle', indent: 1 };
   ws.getRow(1).height = 34;
   ws.getCell('A2').value = `Dihasilkan otomatis dari docs/02 dan docs/03 - ${METRICS.date}`;
-  ws.getCell('A2').font = { italic: true, color: { argb: 'FF6B7280' } };
+  ws.getCell('A2').font = { italic: true, color: { argb: 'FF' + THEME.muted } };
+  ws.getCell('A3').value = `Disusun oleh: ${ID.nama} (NPM ${ID.npm})`;
+  ws.getCell('A3').font = { bold: true, color: { argb: 'FF' + THEME.ink } };
 
   let row = 4;
-  const section = (title, header, rows, statusCols = []) => {
+  const section = (title, header, rows) => {
     ws.getCell(row, 1).value = title;
-    ws.getCell(row, 1).font = { bold: true, size: 12, color: { argb: 'FF' + THEME.dark } };
+    ws.getCell(row, 1).font = { bold: true, size: 12, color: { argb: 'FF' + THEME.ink } };
     row += 1;
     const hdr = ws.getRow(row);
     header.forEach((h, i) => {
       const c = hdr.getCell(i + 1);
       c.value = h;
-      c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + THEME.dark } };
+      c.font = { bold: true, color: { argb: 'FF' + THEME.ink } };
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + THEME.head } };
       c.alignment = { vertical: 'middle', wrapText: true };
     });
-    const first = row + 1;
     rows.forEach((r) => {
       row += 1;
       r.forEach((v, i) => {
         const c = ws.getCell(row, i + 1);
         c.value = v;
         c.alignment = { vertical: 'top', wrapText: true };
-        c.border = { bottom: { style: 'thin', color: { argb: 'FFD5DBE6' } } };
+        c.border = { bottom: { style: 'thin', color: { argb: 'FFD9D9D9' } } };
       });
     });
-    const last = row;
-    for (const col of statusCols) {
-      const letter = ws.getColumn(col).letter;
-      const mk = (text, bg, fg) => ({
-        type: 'containsText', operator: 'containsText', text,
-        style: { font: { bold: true, color: { argb: 'FF' + fg } }, fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: 'FF' + bg } } },
-      });
-      ws.addConditionalFormatting({
-        ref: `${letter}${first}:${letter}${last}`,
-        rules: [mk('Pass', THEME.greenBg, THEME.greenFg), mk('Closed', THEME.greenBg, THEME.greenFg), mk('Fail', THEME.redBg, THEME.redFg), mk('Open', THEME.redBg, THEME.redFg)].map((r, i) => ({ ...r, priority: i + 1 })),
-      });
-    }
     row += 2;
   };
 
@@ -813,9 +752,10 @@ async function buildXlsx() {
     ['Assertion Newman gagal', `${METRICS.newmanFailedBaseline} dari ${METRICS.newmanAssertions}`, `${METRICS.newmanFailedAfter} dari ${METRICS.newmanAssertions}`, METRICS.newmanFailedAfter === 0 ? 'Pass' : 'Fail'],
     ['Request Newman', `${METRICS.newmanRequests}`, `${METRICS.newmanRequests}`, 'Pass'],
     ['Unit test Jest', '31 test', `${METRICS.unitTests} test`, 'Pass'],
-    ['Coverage (statement/branch)', '100% / 100%', `${METRICS.coverage}% / ${METRICS.coverage}%`, 'Pass'],
+    ['Coverage (statement/branch)', 'Tidak tercatat', `${METRICS.coverage}% / ${METRICS.coverage}%`, 'Pass'],
     ['Defect Density (defect/KLOC)', '16,9', '0 terbuka', 'Closed'],
-  ], [4]);
+    ['Keputusan UAT (docs/04)', '-', 'Diterima dengan catatan', '-'],
+  ]);
   section('Defect per severity', ['Severity', 'Jumlah', 'Persentase'], ['Critical', 'Major', 'Minor'].map((s) => [s, sev[s] || 0, pct(sev[s] || 0, defSummary.rows.length)]));
   section('Defect per modul', ['Modul', 'Jumlah', 'Persentase'], Object.keys(mod).map((m) => [m, mod[m], pct(mod[m], defSummary.rows.length)]));
   section('Test case per teknik', ['Teknik', 'Jumlah', 'Persentase'], Object.keys(tech).map((t) => [t, tech[t], pct(tech[t], tcData.length)]));
@@ -834,12 +774,15 @@ async function buildXlsx() {
 
 // ----------------------------------------------------------------------------- PPTX
 // Slide demo 16:9 (10 x 5,625 in). Isi dan angka dibaca dari docs/06 (teks slide dan durasi),
-// docs/04 (skor SUS) dan docs/07 (anggota); semua poin asli docs/06 juga disalin ke catatan pembicara.
+// dan docs/04 (skor SUS); semua poin asli docs/06 juga disalin ke catatan slide.
 const P = {
-  bg: 'F8FAFC', navy: '0F172A', navy2: '1E293B', navy3: '334155', blue: '2563EB', blueSoft: 'DBEAFE', blueHero: '60A5FA',
-  green: '10B981', greenSoft: 'D1FAE5', red: 'EF4444', redSoft: 'FEE2E2', amber: 'F59E0B', amberSoft: 'FEF3C7',
-  text: '1E293B', muted: '64748B', faint: '94A3B8', border: 'E2E8F0', white: 'FFFFFF', track: 'E2E8F0',
+  bg: 'F8FAFC', navy: '0F172A', navy2: '1E293B', navy3: '334155',
+  accent: '2563EB', blue: '2563EB', blueSoft: 'DBEAFE', blueHero: '60A5FA',
+  green: '059669', greenSoft: 'D1FAE5', red: 'DC2626', redSoft: 'FEE2E2', amber: 'D97706', amberSoft: 'FEF3C7',
+  violet: '7C3AED', violetSoft: 'EDE9FE',
+  text: '1E293B', muted: '64748B', faint: '94A3B8', border: 'E2E8F0', white: 'FFFFFF', track: 'E2E8F0', grey: 'CBD5E1',
 };
+const SOFT = { [P.blue]: P.blueSoft, [P.green]: P.greenSoft, [P.red]: P.redSoft, [P.amber]: P.amberSoft, [P.violet]: P.violetSoft };
 const FONT = 'Arial';
 const SLIDE_W = 10;
 const MX = 0.55; // margin kiri/kanan
@@ -864,18 +807,15 @@ function inlineRuns(text, base = {}) {
   return runs.length ? runs : [{ text: '', options: base }];
 }
 
-const SHADOW = () => ({ type: 'outer', blur: 4, offset: 1.5, angle: 90, color: '0F172A', opacity: 0.07 });
 const pct = (n) => String(n).replace('.', ',');
 const stripMd = (t) => String(t).replace(/\*\*|`|\*/g, '');
 
-// Kartu putih ber-border tipis, sudut membulat, dengan aksen warna di kiri atau atas.
+// Kotak putih ber-border tipis dengan garis aksen warna (kiri atau atas) bila accent diberikan.
 function card(pptx, slide, o) {
-  const { x, y, w, h, accent, side = 'left', fill = P.white, line = P.border, shadow = true } = o;
-  slide.addShape(pptx.ShapeType.roundRect, {
-    x, y, w, h, rectRadius: 0.08, fill: { color: fill }, line: { color: line, width: 0.75 }, ...(shadow ? { shadow: SHADOW() } : {}),
-  });
-  if (accent && side === 'left') slide.addShape(pptx.ShapeType.rect, { x: x + 0.0, y: y + 0.14, w: 0.06, h: h - 0.28, fill: { color: accent }, line: { color: accent, width: 0 } });
-  if (accent && side === 'top') slide.addShape(pptx.ShapeType.rect, { x: x + 0.2, y, w: 0.55, h: 0.055, fill: { color: accent }, line: { color: accent, width: 0 } });
+  const { x, y, w, h, accent, side = 'left', fill = P.white, line = P.border } = o;
+  slide.addShape(pptx.ShapeType.rect, { x, y, w, h, fill: { color: fill }, line: { color: line, width: 0.75 } });
+  if (accent && side === 'left') slide.addShape(pptx.ShapeType.rect, { x, y, w: 0.07, h, fill: { color: accent }, line: { color: accent, width: 0 } });
+  if (accent && side === 'top') slide.addShape(pptx.ShapeType.rect, { x, y, w, h: 0.07, fill: { color: accent }, line: { color: accent, width: 0 } });
 }
 
 // Kartu berjudul kecil + isi teks (markdown ringan: **tebal**, `kode`).
@@ -903,12 +843,13 @@ function textCard(pptx, slide, o) {
 
 // Kartu angka besar (KPI).
 function kpi(pptx, slide, o) {
-  const { x, y, w, h, value, label, sub, color = P.blue, dark = false } = o;
-  card(pptx, slide, { x, y, w, h, accent: color, side: 'top', fill: dark ? P.navy2 : P.white, line: dark ? P.navy3 : P.border, shadow: !dark });
+  const { x, y, w, h, value, label, sub } = o;
+  const color = o.color || P.accent;
+  card(pptx, slide, { x, y, w, h, accent: color, side: 'top', fill: SOFT[color] || P.white });
   const foot = sub ? 0.6 : 0.36;
-  slide.addText(value, { x: x + 0.2, y: y + 0.12, w: w - 0.4, h: h - 0.12 - foot, fontFace: FONT, fontSize: o.size || 32, bold: true, color, valign: 'bottom', margin: 0 });
-  slide.addText(label, { x: x + 0.2, y: y + h - foot, w: w - 0.4, h: 0.26, fontFace: FONT, fontSize: 11, bold: true, color: dark ? P.white : P.text, margin: 0, valign: 'middle' });
-  if (sub) slide.addText(sub, { x: x + 0.2, y: y + h - foot + 0.26, w: w - 0.4, h: 0.24, fontFace: FONT, fontSize: 9, color: dark ? P.faint : P.muted, margin: 0, valign: 'top' });
+  slide.addText(value, { x: x + 0.2, y: y + 0.12, w: w - 0.4, h: h - 0.12 - foot, fontFace: FONT, fontSize: o.size || 30, bold: true, color, valign: 'bottom', margin: 0 });
+  slide.addText(label, { x: x + 0.2, y: y + h - foot, w: w - 0.4, h: 0.26, fontFace: FONT, fontSize: 11, bold: true, color: P.text, margin: 0, valign: 'middle' });
+  if (sub) slide.addText(sub, { x: x + 0.2, y: y + h - foot + 0.26, w: w - 0.4, h: 0.24, fontFace: FONT, fontSize: 9, color: P.muted, margin: 0, valign: 'top' });
 }
 
 function kpiRow(pptx, slide, items, y, h, dark = false) {
@@ -918,19 +859,22 @@ function kpiRow(pptx, slide, items, y, h, dark = false) {
 }
 
 // Diagram alur horizontal bernomor 01..0n dengan panah penghubung.
-function flow(pptx, slide, steps, y, h, color = P.blue) {
+const FLOW_COLORS = [P.blue, P.violet, P.amber, P.red, P.green];
+function flow(pptx, slide, steps, y, h) {
   const arrow = 0.32;
   const w = (CW - arrow * (steps.length - 1)) / steps.length;
   steps.forEach((s, i) => {
     const x = MX + i * (w + arrow);
-    card(pptx, slide, { x, y, w, h, accent: s.color || color, side: 'top' });
-    slide.addText(String(i + 1).padStart(2, '0'), { x: x + 0.18, y: y + 0.16, w: w - 0.36, h: 0.26, fontFace: FONT, fontSize: 11, bold: true, color: s.color || color, margin: 0 });
+    const c = s.color || FLOW_COLORS[i % FLOW_COLORS.length];
+    card(pptx, slide, { x, y, w, h, accent: c, side: 'top' });
+    slide.addShape(pptx.ShapeType.ellipse, { x: x + 0.18, y: y + 0.15, w: 0.3, h: 0.3, fill: { color: c }, line: { color: c, width: 0 } });
+    slide.addText(String(i + 1).padStart(2, '0'), { x: x + 0.18, y: y + 0.15, w: 0.3, h: 0.3, align: 'center', valign: 'middle', fontFace: FONT, fontSize: 8.5, bold: true, color: P.white, margin: 0 });
     const lines = Math.ceil((s.title.length * 0.075) / (w - 0.36));
     const th = lines > 1 ? 0.42 : 0.22;
-    slide.addText(s.title, { x: x + 0.18, y: y + 0.44, w: w - 0.36, h: th, fontFace: FONT, fontSize: 11.5, bold: true, color: P.navy, valign: 'top', margin: 0 });
+    slide.addText(s.title, { x: x + 0.18, y: y + 0.44, w: w - 0.36, h: th, fontFace: FONT, fontSize: 11.5, bold: true, color: P.text, valign: 'top', margin: 0 });
     if (s.sub) slide.addText(s.sub, { x: x + 0.18, y: y + 0.5 + th, w: w - 0.36, h: Math.max(0.2, h - 0.6 - th), fontFace: FONT, fontSize: 9.5, color: P.muted, valign: 'top', margin: 0, lineSpacingMultiple: 1.05 });
     if (i < steps.length - 1) {
-      slide.addShape(pptx.ShapeType.line, { x: x + w + 0.05, y: y + h / 2, w: arrow - 0.1, h: 0, line: { color: P.faint, width: 1.5, endArrowType: 'triangle' } });
+      slide.addShape(pptx.ShapeType.line, { x: x + w + 0.05, y: y + h / 2, w: arrow - 0.1, h: 0, line: { color: c, width: 1.25, endArrowType: 'triangle' } });
     }
   });
 }
@@ -938,14 +882,14 @@ function flow(pptx, slide, steps, y, h, color = P.blue) {
 // Screenshot di dalam bingkai kartu putih dengan judul di atasnya; rasio aspek dijaga.
 function shotFrame(pptx, slide, file, o) {
   const { x, y, w, h, title, accent = P.blue } = o;
-  card(pptx, slide, { x, y, w, h, accent, side: 'left' });
-  slide.addText(title, { x: x + 0.22, y: y + 0.12, w: w - 0.4, h: 0.26, fontFace: FONT, fontSize: 10.5, bold: true, color: P.navy, margin: 0 });
+  card(pptx, slide, { x, y, w, h, accent, side: 'top' });
+  slide.addText(title, { x: x + 0.22, y: y + 0.13, w: w - 0.4, h: 0.26, fontFace: FONT, fontSize: 10.5, bold: true, color: accent, margin: 0 });
   const bx = x + 0.2;
   const by = y + 0.46;
   const bw = w - 0.36;
   const bh = h - 0.6;
   if (!fs.existsSync(file)) {
-    slide.addShape(pptx.ShapeType.roundRect, { x: bx, y: by, w: bw, h: bh, rectRadius: 0.05, fill: { color: P.bg }, line: { color: P.border, width: 0.75, dashType: 'dash' } });
+    slide.addShape(pptx.ShapeType.rect, { x: bx, y: by, w: bw, h: bh, fill: { color: P.bg }, line: { color: P.border, width: 0.75, dashType: 'dash' } });
     slide.addText(`Screenshot belum tersedia:\n${path.basename(file)}`, { x: bx, y: by, w: bw, h: bh, align: 'center', valign: 'middle', fontFace: FONT, fontSize: 10, color: P.faint, margin: 0 });
     return;
   }
@@ -960,17 +904,17 @@ function shotFrame(pptx, slide, file, o) {
 function passDonut(pptx, slide, o) {
   const { x, y, s, pass, total, label } = o;
   nativeChart(pptx, slide, pptx.ChartType.doughnut, [{ name: label, labels: ['Lulus', 'Gagal'], values: [pass, total - pass] }], {
-    x, y, w: s, h: s, holeSize: 72, chartColors: [P.green, P.red], showLegend: false, showValue: false, showPercent: false, showLabel: false, dataBorder: { pt: 0, color: P.white },
+    x, y, w: s, h: s, holeSize: 72, chartColors: [P.green, P.redSoft], showLegend: false, showValue: false, showPercent: false, showLabel: false, dataBorder: { pt: 0, color: P.white },
   }, donutSvg(s, s, pass, total));
   slide.addText([
-    { text: `${pass}/${total}`, options: { fontSize: 20, bold: true, color: P.navy, breakLine: true } },
+    { text: `${pass}/${total}`, options: { fontSize: 20, bold: true, color: P.text, breakLine: true } },
     { text: 'lulus', options: { fontSize: 9, color: P.muted } },
   ], { x, y: y + s / 2 - 0.36, w: s, h: 0.72, align: 'center', valign: 'middle', fontFace: FONT, margin: 0 });
 }
 
 function chip(pptx, slide, o) {
-  const { x, y, w, h = 0.36, text, color = P.blue, fill = P.blueSoft, size = 10 } = o;
-  slide.addShape(pptx.ShapeType.roundRect, { x, y, w, h, rectRadius: h / 2, fill: { color: fill }, line: { color: fill, width: 0 } });
+  const { x, y, w, h = 0.36, text, color = P.text, fill = SOFT[color] || P.white, size = 10 } = o;
+  slide.addShape(pptx.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.06, fill: { color: fill }, line: { color: fill === P.white ? P.border : fill, width: 0.75 } });
   slide.addText(text, { x, y, w, h, align: 'center', valign: 'middle', fontFace: FONT, fontSize: size, bold: true, color, margin: 0 });
 }
 
@@ -993,7 +937,7 @@ function donutSvg(w, h, pass, total) {
     const [x0, y0] = p(a0, r), [x1, y1] = p(a1, r), [x2, y2] = p(a1, rin), [x3, y3] = p(a0, rin);
     return `<path d="M${x0},${y0} A${r},${r} 0 ${big} 1 ${x1},${y1} L${x2},${y2} A${rin},${rin} 0 ${big} 0 ${x3},${y3} Z" fill="#${color}"/>`;
   };
-  return { W, H, body: arc(0, 2 * Math.PI * f, P.green) + arc(2 * Math.PI * f, 2 * Math.PI, P.red) };
+  return { W, H, body: arc(0, 2 * Math.PI * f, P.green) + arc(2 * Math.PI * f, 2 * Math.PI, P.redSoft) };
 }
 
 function barSvg(w, h, cats, series, o = {}) {
@@ -1054,9 +998,10 @@ async function renderChartPngs(jobs) {
 }
 
 function header(pptx, slide, no, kicker, title, timing) {
-  slide.addText(`${String(no).padStart(2, '0')} · ${kicker}`.toUpperCase(), { x: MX, y: 0.32, w: 6.8, h: 0.24, fontFace: FONT, fontSize: 10, bold: true, color: P.blue, charSpacing: 1.5, margin: 0 });
-  slide.addText(title, { x: MX, y: 0.56, w: 7.4, h: 0.5, fontFace: FONT, fontSize: 25, bold: true, color: P.navy, margin: 0, valign: 'middle' });
-  if (timing && timing.dur) chip(pptx, slide, { x: SLIDE_W - MX - 2.0, y: 0.36, w: 2.0, h: 0.3, text: `${timing.dur}  ·  ${timing.who}`, color: P.muted, fill: 'EEF2F7', size: 8.5 });
+  slide.addShape(pptx.ShapeType.rect, { x: MX, y: 0.34, w: 0.22, h: 0.2, fill: { color: P.blue }, line: { color: P.blue, width: 0 } });
+  slide.addText(`${String(no).padStart(2, '0')} · ${kicker}`.toUpperCase(), { x: MX + 0.32, y: 0.32, w: 6.5, h: 0.24, fontFace: FONT, fontSize: 10, bold: true, color: P.blue, charSpacing: 1.5, margin: 0 });
+  slide.addText(title, { x: MX, y: 0.56, w: 7.4, h: 0.5, fontFace: FONT, fontSize: 24, bold: true, color: P.navy, margin: 0, valign: 'middle' });
+  if (timing && timing.dur) chip(pptx, slide, { x: SLIDE_W - MX - 1.1, y: 0.33, w: 1.1, h: 0.28, text: timing.dur, color: P.blue, size: 9 });
 }
 
 // Mengambil angka dari teks docs; gagal keras bila pola tidak ditemukan agar slide tidak menampilkan angka usang.
@@ -1080,20 +1025,12 @@ function splitList(t) {
   return out;
 }
 
-function teamMembers() {
-  const team = loadTeam();
-  return {
-    filled: team.hasNames,
-    list: team.list.map((m) => ({ name: m.nama, nim: m.nim, role: m.peran, pct: m.kontribusi })),
-  };
-}
-
 function susData() {
   const md = stripBanner(read('04-uat-sus-templates.md'));
   const tabs = tablesOf(md);
   const rek = tabs.find((t) => t.header[0] === 'Responden' && t.header.includes('Skor SUS'));
-  const grp = tabs.find((t) => t.header[0] === 'Kelompok' && t.header.includes('Rata-rata SUS'));
-  if (!rek || !grp) throw new Error('PPTX: tabel rekap SUS atau tabel per kelompok tidak ditemukan di docs/04');
+  const grp = tabs.find((t) => t.header[0] === 'Golongan responden' && t.header.includes('Rata-rata SUS'));
+  if (!rek || !grp) throw new Error('PPTX: tabel rekap SUS atau tabel per golongan responden tidak ditemukan di docs/04');
   const si = rek.header.indexOf('Skor SUS');
   const st = rek.header.indexOf('Status data');
   const num = (s) => Number(String(s).replace(',', '.'));
@@ -1108,7 +1045,7 @@ function susData() {
 async function buildPptx() {
   const md = stripBanner(read('06-demo-slides.md'));
   const timing = tablesOf(md)[0];
-  const timeByNo = Object.fromEntries(timing.rows.map((r) => [r[0], { dur: r[2], who: r[3] }]));
+  const timeByNo = Object.fromEntries(timing.rows.map((r) => [r[0], { dur: r[2] }]));
   const parts = md.split(/^## Slide /m).slice(1);
   const slides = parts.map((p) => {
     const lines = p.split('\n');
@@ -1130,59 +1067,59 @@ async function buildPptx() {
   const all = (n) => S[n].bullets.join(' ');
   const shot = (f) => path.join(SHOTS, f);
   const sus = susData();
-  const team = teamMembers();
 
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';
   pptx.title = 'Demo Pengujian RetailFlow API';
-  pptx.author = 'Kelompok 01';
+  pptx.author = ID.nama;
   pptx.theme = { headFontFace: FONT, bodyFontFace: FONT };
   pptx.defineSlideMaster({
     title: 'CONTENT',
     background: { color: P.bg },
     objects: [
+      { rect: { x: 0, y: 0, w: SLIDE_W, h: 0.08, fill: { color: P.blue } } },
+      { rect: { x: SLIDE_W * 0.6, y: 0, w: SLIDE_W * 0.2, h: 0.08, fill: { color: P.green } } },
+      { rect: { x: SLIDE_W * 0.8, y: 0, w: SLIDE_W * 0.2, h: 0.08, fill: { color: P.amber } } },
       { line: { x: MX, y: 5.17, w: CW, h: 0, line: { color: P.border, width: 0.75 } } },
-      { text: { text: 'RetailFlow API  ·  UAS PDV Kelompok 01', options: { x: MX, y: 5.22, w: 6, h: 0.22, fontSize: 8, color: P.faint, fontFace: FONT, margin: 0 } } },
+      { text: { text: `RetailFlow API  ·  UAS PDV  ·  ${idShort}`, options: { x: MX, y: 5.22, w: 7, h: 0.22, fontSize: 8, color: P.faint, fontFace: FONT, margin: 0 } } },
     ],
     slideNumber: { x: SLIDE_W - MX - 0.6, y: 5.22, w: 0.6, h: 0.22, fontSize: 8, color: P.faint, fontFace: FONT, align: 'right', margin: 0 },
   });
-  pptx.defineSlideMaster({ title: 'HERO', background: { color: P.navy }, objects: [] });
+  pptx.defineSlideMaster({
+    title: 'HERO',
+    background: { color: P.navy },
+    objects: [
+      { rect: { x: 7.1, y: 0, w: 2.9, h: 5.625, fill: { color: P.navy2 } } },
+      { rect: { x: 7.1, y: 0, w: 0.08, h: 5.625, fill: { color: P.blue } } },
+      { rect: { x: 7.75, y: 1.3, w: 1.6, h: 0.45, fill: { color: P.blue } } },
+      { rect: { x: 7.75, y: 1.9, w: 1.2, h: 0.45, fill: { color: P.green } } },
+      { rect: { x: 7.75, y: 2.5, w: 0.8, h: 0.45, fill: { color: P.amber } } },
+      { rect: { x: 7.75, y: 3.1, w: 0.45, h: 0.45, fill: { color: P.red } } },
+    ],
+  });
 
   const add = (s, hero = false) => {
     const slide = pptx.addSlide({ masterName: hero ? 'HERO' : 'CONTENT' });
     const t = timeByNo[String(s.no)] || {};
-    slide.addNotes([`Slide ${s.no}. Durasi ${t.dur || '-'}; pembicara ${t.who || '-'}.`, 'Poin slide:', ...s.bullets.map((b) => '- ' + stripMd(b)), ...s.notes].join('\n'));
+    slide.addNotes([`Slide ${s.no}. Durasi ${t.dur || '-'}.`, 'Poin slide:', ...s.bullets.map((b) => '- ' + stripMd(b)), ...s.notes].join('\n'));
     return { slide, t };
   };
   const titleOf = (n) => stripMd(S[n].title);
 
-  // ---------- 1. Judul dan tim (hero gelap)
+  // ---------- 1. Judul
   {
     const { slide } = add(S[1], true);
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.12, h: 5.625, fill: { color: P.blue }, line: { color: P.blue, width: 0 } });
-    slide.addText('UAS PENGUJIAN DAN VALIDASI PERANGKAT LUNAK', { x: 0.75, y: 0.62, w: 8, h: 0.26, fontFace: FONT, fontSize: 10, bold: true, color: P.blueHero, charSpacing: 2, margin: 0 });
+    slide.addText('UAS PENGUJIAN DAN VALIDASI PERANGKAT LUNAK', { x: 0.75, y: 0.9, w: 6.2, h: 0.26, fontFace: FONT, fontSize: 10, bold: true, color: P.blueHero, charSpacing: 2, margin: 0 });
     const full = stripMd(B(1, 0));
     const [main, subt] = full.includes(':') ? [full.slice(0, full.indexOf(':')), full.slice(full.indexOf(':') + 1).trim()] : [full, ''];
-    slide.addText(main, { x: 0.75, y: 1.0, w: 8.5, h: 0.8, fontFace: FONT, fontSize: 40, bold: true, color: P.white, margin: 0 });
-    if (subt) slide.addText(subt, { x: 0.75, y: 1.82, w: 8.5, h: 0.45, fontFace: FONT, fontSize: 17, color: 'CBD5E1', margin: 0 });
-    slide.addShape(pptx.ShapeType.rect, { x: 0.75, y: 2.45, w: 0.8, h: 0.05, fill: { color: P.green }, line: { color: P.green, width: 0 } });
-    slide.addText(`Kelompok 01  ·  ${METRICS.date}`, { x: 0.75, y: 2.62, w: 6, h: 0.3, fontFace: FONT, fontSize: 12, color: P.faint, margin: 0 });
-
-    slide.addText(team.filled ? 'TIM PENGUJI DAN KONTRIBUSI' : 'TIM PENGUJI (ISI NAMA DI team.json)', { x: 0.75, y: 3.32, w: 8, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: P.faint, charSpacing: 1.5, margin: 0 });
-    const n = team.list.length;
-    const gap = 0.18;
-    const x0 = 0.75;
-    const w = (SLIDE_W - x0 - 0.55 - gap * (n - 1)) / n;
-    team.list.forEach((m, i) => {
-      const x = x0 + i * (w + gap);
-      const y = 3.62;
-      const h = 1.3;
-      slide.addShape(pptx.ShapeType.roundRect, { x, y, w, h, rectRadius: 0.08, fill: { color: P.navy2 }, line: { color: m.name ? P.navy3 : '475569', width: 0.75, ...(m.name ? {} : { dashType: 'dash' }) } });
-      slide.addShape(pptx.ShapeType.rect, { x: x + 0.18, y, w: 0.45, h: 0.05, fill: { color: P.blue }, line: { color: P.blue, width: 0 } });
-      slide.addText(m.name || `Anggota ${i + 1}`, { x: x + 0.18, y: y + 0.18, w: w - 0.3, h: 0.5, fontFace: FONT, fontSize: n > 4 ? 11.5 : 13, bold: true, color: m.name ? P.white : '64748B', valign: 'top', margin: 0 });
-      slide.addText(m.nim || (m.name ? '' : 'Nama · NIM'), { x: x + 0.18, y: y + 0.66, w: w - 0.3, h: 0.22, fontFace: FONT, fontSize: 9, color: P.faint, margin: 0 });
-      slide.addText((m.role || '-') + (m.pct != null ? `  ·  ${String(m.pct).replace('.', ',')}%` : ''), { x: x + 0.18, y: y + 0.88, w: w - 0.3, h: 0.36, fontFace: FONT, fontSize: 8.5, color: P.blueHero, valign: 'top', margin: 0 });
-    });
+    slide.addText(main, { x: 0.75, y: 1.4, w: 6.2, h: 0.8, fontFace: FONT, fontSize: 38, bold: true, color: P.white, margin: 0 });
+    if (subt) slide.addText(subt, { x: 0.75, y: 2.25, w: 6.2, h: 0.45, fontFace: FONT, fontSize: 16, color: 'CBD5E1', margin: 0 });
+    slide.addShape(pptx.ShapeType.rect, { x: 0.75, y: 3.0, w: 0.9, h: 0.06, fill: { color: P.green }, line: { color: P.green, width: 0 } });
+    slide.addText([
+      { text: ID.nama, options: { bold: true, breakLine: true } },
+      { text: `NPM ${ID.npm}`, options: { breakLine: true } },
+      { text: METRICS.date, options: { color: P.faint } },
+    ], { x: 0.75, y: 3.25, w: 6.2, h: 1.1, fontFace: FONT, fontSize: 14, color: P.white, margin: 0, lineSpacingMultiple: 1.2 });
   }
 
   // ---------- 2. Konteks dan tujuan
@@ -1198,7 +1135,7 @@ async function buildPptx() {
     const w = (CW - gap * 2) / 3;
     items.forEach((it, i) => textCard(pptx, slide, { x: MX + i * (w + gap), y: TOP + 0.25, w, h: 1.75, side: 'top', accent: colors[i], label: it.label, body: it.body[0].toUpperCase() + it.body.slice(1), size: 13 }));
     slide.addText([
-      { text: `${METRICS.testCases} test case  ·  ${METRICS.unitTests} unit test  ·  ${METRICS.newmanAssertions} assertion API  ·  ${METRICS.defects} defect ditelusuri sampai Closed`, options: { color: P.muted } },
+      { text: `${METRICS.testCases} test case  ·  ${METRICS.unitTests} unit test  ·  ${METRICS.newmanAssertions} assertion API  ·  ${METRICS.defects} defect ditelusuri sampai Closed`, options: { color: P.blue, bold: true } },
     ], { x: MX, y: 3.75, w: CW, h: 0.4, fontFace: FONT, fontSize: 11, align: 'center', margin: 0 });
   }
 
@@ -1213,16 +1150,16 @@ async function buildPptx() {
       { title: 'Defect & Retest', sub: 'Laporan, perbaikan, regresi (docs/03)' },
       { title: 'UAT / SUS', sub: 'Penerimaan pengguna (docs/04)', color: P.green },
     ], TOP + 0.05, 1.45);
-    slide.addText('PIRAMIDA UJI', { x: MX, y: 3.0, w: 3, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: P.muted, charSpacing: 1.5, margin: 0 });
+    slide.addText('PIRAMIDA UJI', { x: MX, y: 3.0, w: 3, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: P.blue, charSpacing: 1.5, margin: 0 });
     const pyr = [
       { w: 2.6, label: 'UAT', val: '10 skenario', color: P.green },
-      { w: 3.7, label: 'API', val: `${METRICS.newmanAssertions} assertion`, color: P.blue },
-      { w: 4.8, label: 'Unit', val: `${METRICS.unitTests} test`, color: P.navy },
+      { w: 3.7, label: 'API', val: `${METRICS.newmanAssertions} assertion`, color: P.violet },
+      { w: 4.8, label: 'Unit', val: `${METRICS.unitTests} test`, color: P.blue },
     ];
     const cx = MX + 2.4;
     pyr.forEach((p, i) => {
       const y = 3.3 + i * 0.56;
-      slide.addShape(pptx.ShapeType.roundRect, { x: cx - p.w / 2, y, w: p.w, h: 0.46, rectRadius: 0.06, fill: { color: p.color }, line: { color: p.color, width: 0 } });
+      slide.addShape(pptx.ShapeType.rect, { x: cx - p.w / 2, y, w: p.w, h: 0.46, fill: { color: p.color }, line: { color: p.color, width: 0 } });
       slide.addText([{ text: p.label + '  ', options: { bold: true } }, { text: p.val }], { x: cx - p.w / 2, y, w: p.w, h: 0.46, align: 'center', valign: 'middle', fontFace: FONT, fontSize: 12, color: P.white, margin: 0 });
     });
     textCard(pptx, slide, { x: MX + 5.2, y: 3.3, w: CW - 5.2, h: 1.58, accent: P.blue, label: 'Alur lengkap', body: stripMd(B(3, 0)).replace(/^Diagram alur:\s*/, ''), size: 11 });
@@ -1278,7 +1215,7 @@ async function buildPptx() {
     ['Statement', 'Branch', 'Function', 'Line'].forEach((m, i) => {
       const x = MX + 0.22 + (i % 2) * 1.66;
       const y = TOP + 2.25 + Math.floor(i / 2) * 0.46;
-      chip(pptx, slide, { x, y, w: 1.56, h: 0.36, text: `${m}  ${METRICS.coverage}%`, color: '047857', fill: P.greenSoft, size: 9.5 });
+      chip(pptx, slide, { x, y, w: 1.56, h: 0.36, text: `${m}  ${METRICS.coverage}%`, color: P.text, size: 9.5 });
     });
     slide.addText(stripMd(B(6, 2)).replace(/^Catatan:\s*/, ''), { x: MX + 0.22, y: TOP + 3.22, w: lw - 0.44, h: 0.45, fontFace: FONT, fontSize: 9, color: P.muted, valign: 'top', margin: 0 });
     shotFrame(pptx, slide, shot('01-jest-coverage.png'), { x: MX + lw + 0.3, y: TOP + 0.05, w: CW - lw - 0.3, h: 3.68, title: 'Bukti 01 · Laporan coverage/index.html', accent: P.green });
@@ -1292,15 +1229,15 @@ async function buildPptx() {
     const base = grab(B(7, 1), /(\d+) lulus, (\d+) gagal.*?pass rate (\d+)%.*?(\d+)\/(\d+) = (\d+)%/, 'pass rate');
     const rtm = grab(B(7, 2), /(\d+)\/(\d+) requirement tertaut \((\d+)%\); lulus (\d+)\/(\d+) di baseline, (\d+)\/(\d+)/, 'RTM');
     const lw = 2.6;
-    [['EP', tech[1], 'Equivalence Partitioning'], ['BVA', tech[2], 'Boundary Value Analysis'], ['DT', tech[3], 'Decision Table']].forEach(([k, n, d], i) => {
-      kpi(pptx, slide, { x: MX, y: TOP + 0.05 + i * 1.26, w: lw, h: 1.12, value: n, label: `${k} test case`, sub: d, color: P.blue, size: 26 });
+    [['EP', tech[1], 'Equivalence Partitioning', P.blue], ['BVA', tech[2], 'Boundary Value Analysis', P.violet], ['DT', tech[3], 'Decision Table', P.amber]].forEach(([k, n, d, c], i) => {
+      kpi(pptx, slide, { x: MX, y: TOP + 0.05 + i * 1.26, w: lw, h: 1.12, value: n, label: `${k} test case`, sub: d, color: c, size: 26 });
     });
     const cx = MX + lw + 0.3;
     const cw = CW - lw - 0.3;
     card(pptx, slide, { x: cx, y: TOP + 0.05, w: cw, h: 3.66, accent: P.blue, side: 'top' });
     slide.addText('BASELINE VS SETELAH PERBAIKAN', { x: cx + 0.22, y: TOP + 0.22, w: cw - 0.4, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: P.blue, charSpacing: 1, margin: 0 });
     const cats7 = [`Test case lulus (dari ${base[5]})`, `Requirement lulus (dari ${rtm[5]})`];
-    const ser7 = [{ name: 'Baseline', color: P.faint, values: [Number(base[1]), Number(rtm[4])] }, { name: 'Setelah perbaikan', color: P.green, values: [Number(base[4]), Number(rtm[6])] }];
+    const ser7 = [{ name: 'Baseline', color: P.amber, values: [Number(base[1]), Number(rtm[4])] }, { name: 'Setelah perbaikan', color: P.green, values: [Number(base[4]), Number(rtm[6])] }];
     const box7 = { x: cx + 0.15, y: TOP + 0.5, w: cw - 0.3, h: 2.45 };
     nativeChart(pptx, slide, pptx.ChartType.bar, ser7.map((x) => ({ name: x.name, labels: cats7, values: x.values })), {
       ...box7, barDir: 'col', barGrouping: 'clustered', barGapWidthPct: 60, chartColors: ser7.map((x) => x.color),
@@ -1372,62 +1309,61 @@ async function buildPptx() {
     const { slide, t } = add(S[11]);
     header(pptx, slide, 11, 'UAT & usability', titleOf(11), t);
     kpiRow(pptx, slide, [
-      { value: '10/10', label: 'Responden lulus UAT', sub: 'seluruh 10 skenario', color: P.green },
-      { value: sus.valid.avg, label: `SUS valid (n=${sus.valid.n})`, sub: `Grade ${sus.valid.grade} · target ≥ 68 terpenuhi`, color: P.blue },
-      { value: sus.raw.avg, label: `SUS mentah (n=${sus.raw.n})`, sub: 'termasuk 2 pola seragam', color: P.muted },
-      { value: 'Digital', label: 'Berita Acara', sub: 'konfirmasi via Google Form', color: P.navy, size: 24 },
-    ], TOP + 0.02, 1.2);
-    const lw = 4.75;
-    card(pptx, slide, { x: MX, y: 2.6, w: lw, h: 2.4, accent: P.blue, side: 'top' });
-    slide.addText('SKOR SUS PER RESPONDEN', { x: MX + 0.22, y: 2.76, w: 3, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: P.blue, charSpacing: 1, margin: 0 });
+      { value: '10/10', label: 'Responden lulus UAT', sub: 'seluruh 10 skenario', color: P.green, size: 24 },
+      { value: sus.valid.avg, label: `SUS valid (n=${sus.valid.n})`, sub: `Grade ${sus.valid.grade} · ≥ 68 terpenuhi`, color: P.blue, size: 24 },
+      { value: sus.raw.avg, label: `SUS mentah (n=${sus.raw.n})`, sub: 'termasuk 2 pola seragam', color: P.violet, size: 24 },
+      { value: 'Digital', label: 'Berita Acara', sub: 'Diterima dengan catatan', color: P.amber, size: 24 },
+    ], TOP + 0.02, 1.1);
+    const cy = 2.5;
+    const ch = 5.0 - cy;
+    const lw = 3.4;
+    card(pptx, slide, { x: MX, y: cy, w: lw, h: 1.72, accent: P.blue, side: 'top' });
+    slide.addText('SKOR SUS PER RESPONDEN', { x: MX + 0.22, y: cy + 0.1, w: 3, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: P.blue, charSpacing: 1, margin: 0 });
     const labels = sus.resp.map((r) => r.id);
     const ser11 = [
       { name: 'Valid', color: P.blue, values: sus.resp.map((r) => (r.valid ? r.score : 0)) },
-      { name: 'Dikeluarkan (pola seragam)', color: P.faint, values: sus.resp.map((r) => (r.valid ? 0 : r.score)) },
+      { name: 'Dikeluarkan (pola seragam)', color: P.grey, values: sus.resp.map((r) => (r.valid ? 0 : r.score)) },
     ];
-    const box11 = { x: MX + 0.1, y: 2.95, w: lw - 0.2, h: 2.0 };
+    const box11 = { x: MX + 0.05, y: cy + 0.3, w: lw - 0.1, h: 1.4 };
     nativeChart(pptx, slide, pptx.ChartType.bar, ser11.map((x) => ({ name: x.name, labels, values: x.values })), {
-      ...box11, barDir: 'col', barGrouping: 'stacked', barGapWidthPct: 45, chartColors: ser11.map((x) => x.color),
-      valAxisMinVal: 0, valAxisMaxVal: 100, valAxisMajorUnit: 25, valAxisLabelFontSize: 8, valAxisLabelColor: P.muted, valGridLine: { color: P.border, size: 0.5 }, catGridLine: { style: 'none' },
-      catAxisLabelFontSize: 8.5, catAxisLabelColor: P.text, showLegend: true, legendPos: 't', legendFontSize: 8.5, legendColor: P.text, legendFontFace: FONT,
-      showValue: true, dataLabelFontSize: 7.5, dataLabelColor: P.white, dataLabelFormatCode: '0.0;;;', dataLabelPosition: 'inEnd',
-    }, barSvg(box11.w, box11.h, labels, ser11, { stacked: true, legend: true, axis: true, max: 100, step: 25, gap: 0.4, inside: true, catSize: 9 }));
-    const rx = MX + lw + 0.25;
-    const rw = CW - lw - 0.25;
-    shotFrame(pptx, slide, shot('06-uat-evidence.png'), { x: rx, y: 2.6, w: rw, h: 1.55, title: 'Bukti 06 · Sesi UAT dan jawaban Form', accent: P.green });
-    card(pptx, slide, { x: rx, y: 4.28, w: rw, h: 0.72, accent: P.blue });
-    slide.addText('Rata-rata per peran (valid)', { x: rx + 0.22, y: 4.34, w: rw - 0.4, h: 0.2, fontFace: FONT, fontSize: 8.5, bold: true, color: P.blue, margin: 0 });
-    slide.addText(sus.roles.map((r) => `${r.role} ${r.avg} (n=${r.n})`).join('   ·   '), { x: rx + 0.22, y: 4.56, w: rw - 0.4, h: 0.38, fontFace: FONT, fontSize: 9, color: P.text, valign: 'top', margin: 0 });
+      ...box11, barDir: 'col', barGrouping: 'stacked', barGapWidthPct: 40, chartColors: ser11.map((x) => x.color),
+      valAxisMinVal: 0, valAxisMaxVal: 100, valAxisMajorUnit: 25, valAxisLabelFontSize: 7, valAxisLabelColor: P.muted, valGridLine: { color: P.border, size: 0.5 }, catGridLine: { style: 'none' },
+      catAxisLabelFontSize: 7.5, catAxisLabelColor: P.text, showLegend: true, legendPos: 't', legendFontSize: 7.5, legendColor: P.text, legendFontFace: FONT,
+      showValue: false,
+    }, barSvg(box11.w, box11.h, labels, ser11, { stacked: true, legend: true, axis: true, max: 100, step: 25, gap: 0.4, inside: false, catSize: 8 }));
+    card(pptx, slide, { x: MX, y: cy + 1.82, w: lw, h: ch - 1.82, accent: P.blue });
+    slide.addText('Rata-rata per peran (valid)', { x: MX + 0.22, y: cy + 1.88, w: lw - 0.4, h: 0.2, fontFace: FONT, fontSize: 8.5, bold: true, color: P.blue, margin: 0 });
+    slide.addText(sus.roles.map((r) => `${r.role} ${r.avg} (n=${r.n})`).join('\n'), { x: MX + 0.22, y: cy + 2.08, w: lw - 0.4, h: ch - 2.16, fontFace: FONT, fontSize: 8.5, color: P.text, valign: 'top', margin: 0 });
+    const rx = MX + lw + 0.2;
+    const rw = CW - lw - 0.2;
+    cropPng(shot('06-uat-evidence.png'), UAT_CROPS.form, path.join(BUILD, 'uat-form-crop.png'));
+    shotFrame(pptx, slide, path.join(BUILD, 'uat-form-crop.png'), { x: rx, y: cy, w: rw, h: ch, title: 'Bukti 06 (panel kanan) · Jawaban Google Form, 10 responden', accent: P.green });
   }
 
-  // ---------- 12. Kesimpulan (hero gelap)
+  // ---------- 12. Kesimpulan
   {
-    const { slide } = add(S[12], true);
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.12, h: 5.625, fill: { color: P.green }, line: { color: P.green, width: 0 } });
-    slide.addText('12 · KESIMPULAN', { x: MX, y: 0.32, w: 6, h: 0.24, fontFace: FONT, fontSize: 10, bold: true, color: P.blueHero, charSpacing: 1.5, margin: 0 });
-    slide.addText(titleOf(12), { x: MX, y: 0.56, w: 8, h: 0.5, fontFace: FONT, fontSize: 25, bold: true, color: P.white, margin: 0 });
+    const { slide, t } = add(S[12]);
+    header(pptx, slide, 12, 'Kesimpulan', titleOf(12), t);
     kpiRow(pptx, slide, [
-      { value: `${METRICS.coverage}%`, label: 'Code coverage', sub: `${METRICS.unitTests}/${METRICS.unitTests} unit test`, color: P.green },
-      { value: `${METRICS.newmanAssertions}/${METRICS.newmanAssertions}`, label: 'Assertion API', sub: `${METRICS.newmanRequests} request Newman`, color: P.blueHero },
+      { value: `${METRICS.coverage}%`, label: 'Code coverage', sub: `${METRICS.unitTests}/${METRICS.unitTests} unit test`, color: P.blue },
+      { value: `${METRICS.newmanAssertions}/${METRICS.newmanAssertions}`, label: 'Assertion API', sub: `${METRICS.newmanRequests} request Newman`, color: P.violet },
       { value: '10/10', label: 'UAT lulus', sub: 'responden, 10 skenario', color: P.green },
       { value: sus.valid.avg, label: 'SUS valid', sub: `Grade ${sus.valid.grade} (mentah ${sus.raw.avg})`, color: P.amber },
-    ], TOP + 0.02, 1.2, true);
+    ], TOP + 0.02, 1.2);
     const exitItems = splitList(B(12, 0).replace(/^Exit criteria terpenuhi:\s*/, ''));
     const recItems = splitList(B(12, 1).replace(/^Rekomendasi:\s*/, ''));
     const w = (CW - 0.3) / 2;
-    const box = (x, label, items, color, mark) => {
-      slide.addShape(pptx.ShapeType.roundRect, { x, y: 2.62, w, h: 1.95, rectRadius: 0.08, fill: { color: P.navy2 }, line: { color: P.navy3, width: 0.75 } });
-      slide.addText(label, { x: x + 0.22, y: 2.76, w: w - 0.4, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color, charSpacing: 1, margin: 0 });
+    const box = (x, label, items, c) => {
+      card(pptx, slide, { x, y: 2.62, w, h: 2.1, accent: c });
+      slide.addText(label, { x: x + 0.22, y: 2.76, w: w - 0.4, h: 0.22, fontFace: FONT, fontSize: 9, bold: true, color: c, charSpacing: 1, margin: 0 });
       const runs = [];
       items.forEach((it, i) => {
-        runs.push({ text: mark + '  ', options: { color, bold: true } });
-        runs.push({ text: it[0].toUpperCase() + it.slice(1), options: { color: 'E2E8F0', breakLine: i < items.length - 1 } });
+        runs.push({ text: it[0].toUpperCase() + it.slice(1), options: { color: P.text, bullet: { indent: 12 }, breakLine: i < items.length - 1 } });
       });
-      slide.addText(runs, { x: x + 0.22, y: 3.05, w: w - 0.4, h: 1.45, fontFace: FONT, fontSize: 10.5, valign: 'top', margin: 0, lineSpacingMultiple: 1.3 });
+      slide.addText(runs, { x: x + 0.22, y: 3.05, w: w - 0.4, h: 1.6, fontFace: FONT, fontSize: 10.5, valign: 'top', margin: 0, lineSpacingMultiple: 1.2 });
     };
-    box(MX, 'EXIT CRITERIA TERPENUHI', exitItems, P.green, '+');
-    box(MX + w + 0.3, 'REKOMENDASI', recItems, P.blueHero, '→');
-    chip(pptx, slide, { x: SLIDE_W / 2 - 1.1, y: 4.78, w: 2.2, h: 0.4, text: stripMd(B(12, 2)) || 'Tanya jawab', color: P.navy, fill: P.white, size: 11 });
+    box(MX, 'EXIT CRITERIA TERPENUHI', exitItems, P.green);
+    box(MX + w + 0.3, 'REKOMENDASI', recItems, P.blue);
   }
 
   await renderChartPngs(CHART_JOBS.splice(0));
